@@ -1167,6 +1167,7 @@ tr.b-vendor{cursor:pointer}
                 <option>Transfer Ospiti</option><option>Light Designer</option>
                 <option>Flower Designer</option><option>Allestitore</option><option>Atelier sposa</option><option>Atelier sposo</option><option>Content creator</option><option>Fuochi d'artificio</option><option>Catering</option><option>Noleggio arredi</option><option>Service audio/luci</option><option>Altro</option>
               </select></div>
+            <div class="ig"><label>Ruolo / microcategoria</label><input id="f-ruolo" placeholder="es. Musica aperitivo"></div>
             <div class="ig"><label>Nome Fornitore</label><input id="f-nome" placeholder="es. Studio Rossi"></div>
             <div class="ig"><label data-t="contact">Contatto</label><input id="f-cont" placeholder="tel / email"></div>
             <div class="ig"><label>Importo (€)</label><input type="number" id="f-imp" placeholder="0"></div>
@@ -1189,16 +1190,26 @@ tr.b-vendor{cursor:pointer}
             <div class="ig" style="align-self:end"><button class="btn-add" onclick="addVendor()" data-t="add_btn">+ Aggiungi</button></div>
           </div>
         </div>
-        <div class="tw"><table>
-          <thead><tr id="vendors-thead">
-            <th>Cat.</th><th data-t="vendor_name">Nome</th>
-            <th data-t="contact">Contatto</th><th data-t="contract_amount">Importo</th>
-            <th data-t="deposit_paid">Acconto</th>
-            <th data-t="due_date">Scadenza</th>
-            <th data-t="status">Stato</th><th data-t="notes">Note</th><th class="admin-only"></th>
-          </tr></thead>
-          <tbody id="tbody-fornitori"></tbody>
-        </table></div>
+        <div id="vendor-summary" style="margin:0 0 14px"></div>
+        <div class="form-card" id="rif-box" style="margin-bottom:16px">
+          <h4 style="margin-bottom:10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Numeri di riferimento</h4>
+          <div id="rif-list" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"></div>
+        </div>
+        <div class="form-card admin-only" style="margin-bottom:16px">
+          <div class="form-grid">
+            <div class="ig"><label>Categoria</label><select id="qa-cat"></select></div>
+            <div class="ig"><label>Ruolo / microcategoria</label><input id="qa-ruolo" placeholder="es. Musica aperitivo, Fotografo"></div>
+            <div class="ig"><label>Nome persona / azienda</label><input id="qa-nome" placeholder="es. Studio Rossi" onkeydown="if(event.key==='Enter')quickAddVendor()"></div>
+            <div class="ig" style="align-self:end"><button class="btn-add" onclick="quickAddVendor()">+ Aggiungi fornitore</button></div>
+          </div>
+        </div>
+        <div class="admin-only" id="vendor-export" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px">
+          <span style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gray)">Esporta questa scheda</span>
+          <button class="btn-sm" onclick="exportVendorsPDF()">Stampa / PDF</button>
+          <button class="btn-sm" onclick="exportVendorsXLS()">Esporta Excel</button>
+          <button class="btn-sm" onclick="exportVendorsCSV()">Esporta CSV</button>
+        </div>
+        <div id="vendors-groups"></div>
         <div id="empty-fornitori" class="empty-state" style="display:none"><div class="ei">✦</div><p>Nessun fornitore aggiunto</p></div>
       </div>
 
@@ -1261,6 +1272,7 @@ tr.b-vendor{cursor:pointer}
           <button class="btn-sm" onclick="exportTimelineXLS()" data-t="tl_xls">Excel</button>
           <button class="btn-sm" onclick="exportTimelineCSV()" data-t="tl_csv">CSV</button>
         </div>
+        <div id="logistica-box"></div>
         <!-- Schede Piano A / Piano B -->
         <div class="tl-plan-tabs" id="tl-plan-tabs">
           <button class="tl-plan-tab active" data-plan="a" onclick="tlPlan('a')">Piano A — Principale</button>
@@ -1449,6 +1461,7 @@ tr.b-vendor{cursor:pointer}
           <option>Transfer Ospiti</option><option>Light Designer</option>
           <option>Flower Designer</option><option>Allestitore</option><option>Atelier sposa</option><option>Atelier sposo</option><option>Content creator</option><option>Fuochi d'artificio</option><option>Catering</option><option>Noleggio arredi</option><option>Service audio/luci</option><option>Altro</option>
         </select></div>
+      <div class="ig"><label>Ruolo / microcategoria</label><input id="ev-ruolo"></div>
       <div class="ig"><label>Nome Fornitore</label><input id="ev-nome"></div>
       <div class="ig"><label data-t="contact">Contatto</label><input id="ev-cont" placeholder="tel / email"></div>
       <div class="ig"><label>Importo (€)</label><input type="number" id="ev-imp" placeholder="0"></div>
@@ -1477,6 +1490,7 @@ tr.b-vendor{cursor:pointer}
           <option value="Saldato">Saldato</option>
         </select></div>
       <div class="ig span2"><label data-t="notes">Note</label><input id="ev-note"></div>
+      <div class="ig span2" style="display:flex;gap:18px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ev-contattato"> Contattato</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ev-prenotato"> Prenotato</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ev-visibile"> Visibile agli sposi</label></div>
     </div>
     <!-- SCHEDA TECNICA -->
     <div style="margin-top:20px;border-top:1px solid var(--gray-l);padding-top:16px">
@@ -1547,6 +1561,7 @@ const ADMIN_UID="VcwNeVwESsOdR2Y2e0EGYOaiQO53";
 
 // ── STATE ──
 let CU=null,CW_ID=null,CW_DATA=null,IS_ADMIN=false;
+let numeriRif={},logistica={};
 let guests={},budget={},vendors={},checklist={},timeline={},timelineB={},seatingCfg={tables:10,capacity:10};
 let LS=[],BL=[],VL=[],CL=[],TL=[];
 let moodboard={};
@@ -1689,6 +1704,27 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Indirizzi della giornata":"Addresses of the day",
+"+ Aggiungi indirizzo":"+ Add address",
+"+ Aggiungi tragitto":"+ Add route",
+"+ Aggiungi riga":"+ Add row",
+"Dati cerimonia — genitori e testimoni":"Ceremony details — parents and witnesses",
+"📍 Maps":"📍 Maps",
+"🧭 Indicazioni":"🧭 Directions",
+"Numeri di riferimento":"Reference numbers",
+"Ruolo / microcategoria":"Role / sub-category",
+"Nome persona / azienda":"Person / company name",
+"+ Aggiungi fornitore":"+ Add vendor",
+"+ Aggiungi numero":"+ Add number",
+"Esporta questa scheda":"Export this sheet",
+"Stampa / PDF":"Print / PDF",
+"Esporta Excel":"Export Excel",
+"Esporta CSV":"Export CSV",
+"Ruolo":"Role",
+"Contattato":"Contacted",
+"Prenotato":"Booked",
+"Visibile agli sposi":"Visible to couple",
+"Nome Fornitore":"Vendor name",
 "Link timeline staff":"Staff timeline link",
 "Evento":"Event",
 "Fuochi d'artificio":"Fireworks",
@@ -1822,6 +1858,7 @@ const EN_MAP={
 "Prezzo unitario (€)":"Unit price (€)","Moltiplica per":"Multiply by","Ospiti (non assenti)":"Guests (not absent)","N° tavoli":"No. of tables","Quantità fissa":"Fixed quantity","Quantità":"Quantity","IVA":"VAT","Nessuna":"None","IVA esclusa":"VAT excluded","IVA inclusa":"VAT included","Importo inserito":"Amount entered","IVA predefinita":"Default VAT","Previsto (IVA incl.)":"Planned (VAT incl.)","Collega a fornitore":"Link to vendor","Fornitore":"Vendor","— nessuno —":"— none —","Calcolato: apri ⚙ per modificare":"Calculated: open ⚙ to edit","Prezzo unitario e IVA":"Unit price and VAT","es. 180":"e.g. 180","es. 12":"e.g. 12","calcolato":"calculated","Timeline Piano A — Principale":"Timeline Plan A — Main","Completa":"Complete","Nessun matrimonio in archivio":"No weddings in archive"
 };
 const EN_FRAG=[
+[/(\d+) fornitori · (\d+) da contattare · (\d+) prenotati/g,'$1 vendors · $2 to contact · $3 booked'],
 [/◈ (\d+) giornate/g,'◈ $1 days'],
 [/Tra (\d+) giorni/g,'In $1 days'],[/(\d+) confermati/g,'$1 confirmed'],[/Percorso (\d+)\/(\d+)/g,'Journey $1/$2'],[/^Concluso$/,'Completed'],[/ · Concluso/g,' · Completed'],[/Archivia ✓/g,'Archive ✓'],
 [/\+ (\d+) (?:voci collegate|voce collegata) · totale/g,'+ $1 linked items · total'],
@@ -1836,6 +1873,27 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Indirizzi della giornata":"Adresses de la journée",
+"+ Aggiungi indirizzo":"+ Ajouter une adresse",
+"+ Aggiungi tragitto":"+ Ajouter un trajet",
+"+ Aggiungi riga":"+ Ajouter une ligne",
+"Dati cerimonia — genitori e testimoni":"Cérémonie — parents et témoins",
+"📍 Maps":"📍 Maps",
+"🧭 Indicazioni":"🧭 Itinéraire",
+"Numeri di riferimento":"Numéros de référence",
+"Ruolo / microcategoria":"Rôle / sous-catégorie",
+"Nome persona / azienda":"Nom de la personne / société",
+"+ Aggiungi fornitore":"+ Ajouter un prestataire",
+"+ Aggiungi numero":"+ Ajouter un numéro",
+"Esporta questa scheda":"Exporter cette fiche",
+"Stampa / PDF":"Imprimer / PDF",
+"Esporta Excel":"Exporter Excel",
+"Esporta CSV":"Exporter CSV",
+"Ruolo":"Rôle",
+"Contattato":"Contacté",
+"Prenotato":"Réservé",
+"Visibile agli sposi":"Visible pour les mariés",
+"Nome Fornitore":"Nom du prestataire",
 "Link timeline staff":"Lien programme équipe",
 "Evento":"Événement",
 "Fuochi d'artificio":"Feux d'artifice",
@@ -1969,6 +2027,7 @@ const FR_MAP={
 "Prezzo unitario (€)":"Prix unitaire (€)","Moltiplica per":"Multiplier par","Ospiti (non assenti)":"Invités (hors absents)","N° tavoli":"N° de tables","Quantità fissa":"Quantité fixe","Quantità":"Quantité","IVA":"TVA","Nessuna":"Aucune","IVA esclusa":"TVA exclue","IVA inclusa":"TVA incluse","Importo inserito":"Montant saisi","IVA predefinita":"TVA par défaut","Previsto (IVA incl.)":"Prévu (TVA incl.)","Collega a fornitore":"Lier à un prestataire","Fornitore":"Prestataire","— nessuno —":"— aucun —","Calcolato: apri ⚙ per modificare":"Calculé : ouvrez ⚙ pour modifier","Prezzo unitario e IVA":"Prix unitaire et TVA","es. 180":"ex. 180","es. 12":"ex. 12","calcolato":"calculé","Timeline Piano A — Principale":"Programme Plan A — Principal","Completa":"Terminer","Nessun matrimonio in archivio":"Aucun mariage archivé"
 };
 const FR_FRAG=[
+[/(\d+) fornitori · (\d+) da contattare · (\d+) prenotati/g,'$1 prestataires · $2 à contacter · $3 réservés'],
 [/◈ (\d+) giornate/g,'◈ $1 journées'],
 [/Tra (\d+) giorni/g,'Dans $1 jours'],[/(\d+) confermati/g,'$1 confirmés'],[/Percorso (\d+)\/(\d+)/g,'Parcours $1/$2'],[/^Concluso$/,'Terminé'],[/ · Concluso/g,' · Terminé'],[/Archivia ✓/g,'Archiver ✓'],
 [/\+ (\d+) (?:voci collegate|voce collegata) · totale/g,'+ $1 postes liés · total'],
@@ -3025,7 +3084,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  numeriRif={};logistica={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3065,7 +3124,9 @@ function loadWedding(wid,w){
     if(typeof renderGuests==='function')renderGuests();
   });
   const L7=onValue(ref(db,`matrimoni/${wid}/moodboard`),(s)=>{moodboard=s.exists()?s.val():{};renderMoodboard();});
-  LS=[L1,L2,L3,L4,L5,L6,L7];
+  const L8=onValue(ref(db,`matrimoni/${wid}/numeriRif`),(s)=>{numeriRif=s.exists()?s.val():{};renderRif();});
+  const L9=onValue(ref(db,`matrimoni/${wid}/logistica`),(s)=>{logistica=s.exists()?s.val():{};renderLogistica();});
+  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9];
   showView('dashboard');
 }
 
@@ -4287,7 +4348,7 @@ window.addVendor=async function(){
   if(!nome){alert('Nome obbligatorio');return;}
   const primoAcc=parseFloat(document.getElementById('f-acc').value)||0;
   const v={
-    cat:document.getElementById('f-cat').value,nome,
+    cat:document.getElementById('f-cat').value,nome,ruolo:document.getElementById('f-ruolo').value.trim(),contattato:false,prenotato:false,visibile:true,
     contatto:document.getElementById('f-cont').value.trim(),
     importo:parseFloat(document.getElementById('f-imp').value)||0,
     ...ppFields('f'),
@@ -4297,7 +4358,7 @@ window.addVendor=async function(){
     note:document.getElementById('f-note').value.trim()
   };
   await push(ref(db,`matrimoni/${CW_ID}/fornitori`),v);
-  ['f-nome','f-cont','f-imp','f-acc','f-scad','f-note'].forEach(id=>document.getElementById(id).value='');
+  ['f-nome','f-ruolo','f-cont','f-imp','f-acc','f-scad','f-note'].forEach(id=>document.getElementById(id).value='');
   ppResetDefaults('f');
   document.getElementById('vendor-form-card').classList.add('collapsed');
 };
@@ -4313,48 +4374,120 @@ function accontiTotal(v){
   return tot;
 }
 
+const vEsc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function vendorVisible(v){return IS_ADMIN||v.visibile!==false;}
 function renderVendors(){
-  const entries=Object.entries(vendors);
-  const tbody=document.getElementById('tbody-fornitori');
-  tbody.innerHTML='';
+  const box=document.getElementById('vendors-groups');if(!box)return;
+  // categorie per aggiunta rapida
+  const qa=document.getElementById('qa-cat');
+  if(qa&&!qa.options.length){qa.innerHTML=document.getElementById('f-cat').innerHTML;}
+  const entries=Object.entries(vendors).filter(([id,v])=>vendorVisible(v));
   document.getElementById('empty-fornitori').style.display=entries.length===0?'block':'none';
-  entries.forEach(([id,v])=>{
-    const sb={
-      'Da contattare':'b-gray','Confermato':'b-green',
-      'Acconto pagato':'b-gold','Saldato':'b-teal'
-    }[v.stato]||'b-gray';
-    const accTot=accontiTotal(v);
-    const vAmt=vendorTotal(v);const vSm=vendorAmount(v)>0?ppSummary(v,'importo'):'';
-    const saldo=vAmt&&accTot?vAmt-accTot:null;
-    const canEdit=IS_ADMIN;
-    const ce=canEdit?'contenteditable="true"':''; // celle editabili solo per admin
-    const tr=document.createElement('tr');
-    if(canEdit){
-      tr.style.cursor='pointer';
-      tr.addEventListener('click',(e)=>{
-        if(e.target.tagName!=='BUTTON'&&e.target.tagName!=='SELECT'&&e.target.tagName!=='OPTION'&&e.target.getAttribute('contenteditable')!=='true'){
-          openVendorEdit(id);
-        }
-      });
-    }
-    // Stato: modificabile (select) per admin, badge statico per sposi
-    const statoCell=canEdit
-      ?`<td><select class="badge ${sb}" onchange="updateVendorText('${id}','stato',this.value);const m={'Da contattare':'b-gray','Confermato':'b-green','Acconto pagato':'b-gold','Saldato':'b-teal'};this.className='badge '+(m[this.value]||'b-gray')" style="border:none;cursor:pointer;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px">${['Da contattare','Confermato','Acconto pagato','Saldato'].map(s=>`<option ${v.stato===s?'selected':''}>${s}</option>`).join('')}</select></td>`
-      :`<td><span class="badge ${sb}" style="font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px">${v.stato||'Da contattare'}</span></td>`;
-    tr.innerHTML=`
-      <td><span class="badge b-gray" style="font-size:13px">${v.cat}</span></td>
-      <td ${ce} onblur="updateVendorText('${id}','nome',this.textContent.trim())" style="font-weight:500">${v.nome}</td>
-      <td ${ce} onblur="updateVendorText('${id}','contatto',this.textContent.trim())" style="font-size:15px">${v.contatto||'—'}</td>
-      <td>€ ${Math.round(vAmt*100)/100>=0?(Math.round(vAmt*100)/100).toLocaleString('it-IT'):0}${vSm?`<div class="b-sub">${vSm}</div>`:''}</td>
-      <td style="font-size:15px">${accTot?'€ '+accTot.toLocaleString('it-IT'):'—'}${saldo?' <span style="color:var(--orange);font-size:14px">(saldo: €'+saldo.toLocaleString('it-IT')+')</span>':''}</td>
-      <td style="font-size:15px;color:${v.scadenza&&new Date(v.scadenza)-new Date()<15*86400000?'var(--red)':'inherit'}">${v.scadenza||'—'}</td>
-      ${statoCell}
-      <td ${ce} onblur="updateVendorText('${id}','note',this.textContent.trim())" style="font-size:15px;min-width:80px">${v.note||''}</td>
-      <td class="admin-only"><button class="btn-icon" onclick="deleteVendor('${id}')">✕</button></td>`;
-    tbody.appendChild(tr);
-  });
-  if(!IS_ADMIN)document.querySelectorAll('.admin-only').forEach(el=>el.style.display='none');
+  const sum=document.getElementById('vendor-summary');
+  const nC=entries.filter(([i,v])=>!v.contattato&&(v.stato||'Da contattare')==='Da contattare').length;
+  const nP=entries.filter(([i,v])=>v.prenotato||['Confermato','Acconto pagato','Saldato'].includes(v.stato)).length;
+  sum.innerHTML=entries.length?`<span style="font-size:15px;color:var(--gray)">${entries.length} fornitori · <b style="color:var(--orange)">${nC}</b> da contattare · <b style="color:var(--green)">${nP}</b> prenotati</span>`:'';
+  const groups={};
+  entries.forEach(e=>{const c=e[1].cat||'Altro';(groups[c]=groups[c]||[]).push(e);});
+  const cats=Object.keys(groups).sort((a,b)=>a.localeCompare(b));
+  const canEdit=IS_ADMIN;
+  box.innerHTML=cats.map(c=>`<div style="margin-bottom:26px"><h3 style="font-family:'Playfair Display',serif;font-size:21px;font-weight:400;border-bottom:2px solid var(--black);padding-bottom:6px;margin-bottom:0">${vEsc(c)}</h3>
+    <div class="tw"><table><thead><tr><th>Ruolo</th><th>Nome persona / azienda</th><th>Contatto</th><th style="text-align:center">Contattato</th><th style="text-align:center">Prenotato</th><th>Importo</th><th>Stato</th><th>Note</th>${canEdit?'<th style="text-align:center">Visibile agli sposi</th><th></th>':''}</tr></thead><tbody>
+    ${groups[c].map(([id,v])=>{
+      const sb={'Da contattare':'b-gray','Confermato':'b-green','Acconto pagato':'b-gold','Saldato':'b-teal'}[v.stato]||'b-gray';
+      const vAmt=vendorTotal(v);const vSm=vendorAmount(v)>0?ppSummary(v,'importo'):'';
+      const accTot=accontiTotal(v);const saldo=vAmt&&accTot?vAmt-accTot:null;
+      const chk=(f)=>canEdit?`<input type="checkbox" ${v[f]?'checked':''} onclick="event.stopPropagation()" onchange="updateVendorBool('${id}','${f}',this.checked)" style="width:20px;height:20px;cursor:pointer">`:(v[f]?'✓':'—');
+      return `<tr${canEdit?` style="cursor:pointer" onclick="if(!['INPUT','SELECT','BUTTON','OPTION'].includes(event.target.tagName))openVendorEdit('${id}')"`:''}>
+        <td style="font-size:15px;color:var(--gray)">${vEsc(v.ruolo||'—')}</td>
+        <td style="font-weight:500">${vEsc(v.nome)}</td>
+        <td style="font-size:15px">${vEsc(v.contatto||'—')}</td>
+        <td style="text-align:center">${chk('contattato')}</td>
+        <td style="text-align:center">${chk('prenotato')}</td>
+        <td>€ ${(Math.round(vAmt*100)/100).toLocaleString('it-IT')}${vSm?`<div class="b-sub">${vSm}</div>`:''}${accTot?`<div class="b-sub">versato € ${accTot.toLocaleString('it-IT')}${saldo?' · saldo € '+saldo.toLocaleString('it-IT'):''}</div>`:''}${IS_ADMIN&&v.scadenza?`<div class="b-sub" style="color:${new Date(v.scadenza)-new Date()<15*86400000?'var(--red)':'inherit'}">scad. ${vEsc(v.scadenza)}</div>`:''}</td>
+        <td>${canEdit?`<select class="badge ${sb}" onclick="event.stopPropagation()" onchange="updateVendorText('${id}','stato',this.value)" style="border:none;cursor:pointer;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 6px">${['Da contattare','Confermato','Acconto pagato','Saldato'].map(o=>`<option${(v.stato||'Da contattare')===o?' selected':''}>${o}</option>`).join('')}</select>`:`<span class="badge ${sb}" style="font-size:13px;letter-spacing:1.5px;text-transform:uppercase;padding:3px 8px">${vEsc(v.stato||'Da contattare')}</span>`}</td>
+        <td style="font-size:15px;min-width:100px">${vEsc(v.note||'')}</td>
+        ${canEdit?`<td style="text-align:center"><input type="checkbox" ${v.visibile!==false?'checked':''} onclick="event.stopPropagation()" onchange="updateVendorBool('${id}','visibile',this.checked)" style="width:20px;height:20px;cursor:pointer"></td><td><button class="btn-icon" onclick="event.stopPropagation();deleteVendor('${id}')">✕</button></td>`:''}
+      </tr>`;}).join('')}
+    </tbody></table></div></div>`).join('');
+  if(LANG!=='it')applyI18nDom();
 }
+window.updateVendorBool=async function(id,f,v){await set(ref(db,`matrimoni/${CW_ID}/fornitori/${id}/${f}`),!!v);};
+window.quickAddVendor=async function(){
+  const nome=document.getElementById('qa-nome').value.trim();
+  if(!nome){alert('Nome obbligatorio');return;}
+  await push(ref(db,`matrimoni/${CW_ID}/fornitori`),{cat:document.getElementById('qa-cat').value,ruolo:document.getElementById('qa-ruolo').value.trim(),nome,contatto:'',importo:0,acconti:[],scadenza:'',stato:'Da contattare',note:'',contattato:false,prenotato:false,visibile:true});
+  document.getElementById('qa-nome').value='';document.getElementById('qa-ruolo').value='';
+};
+
+// ── Logistica giornata: indirizzi, tratte, cerimonia ──
+const mapsQ=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a);
+const dirUrl=(a,b)=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b)+'&travelmode=driving';
+function renderLogistica(){
+  const box=document.getElementById('logistica-box');if(!box)return;
+  const L=logistica||{},ind=Object.entries(L.indirizzi||{}),tr=Object.entries(L.tratte||{}),ce=Object.entries(L.cerimonia||{});
+  const A=IS_ADMIN;
+  const lab='font-size:13px;color:var(--gray);display:block;margin-bottom:3px';
+  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent';
+  const h='font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:0 0 10px';
+  const indHtml=ind.map(([id,r])=>`<div style="min-width:240px;flex:1"><label style="${lab}">${A?`<input value="${vEsc(r.nome)}" onchange="logSet('indirizzi','${id}','nome',this.value)" style="${inp};border:none;padding:0;font-size:13px;color:var(--gray);width:140px">`:vEsc(r.nome)}${A?` <button class="btn-icon" onclick="logDel('indirizzi','${id}')">✕</button>`:''}</label>
+    <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.ind)}" onchange="logSet('indirizzi','${id}','ind',this.value)" style="${inp};flex:1;min-width:0">`:`<span style="flex:1">${vEsc(r.ind)}</span>`}${r.ind?`<a href="${mapsQ(r.ind)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div></div>`).join('');
+  const nm=id=>(L.indirizzi&&L.indirizzi[id])?L.indirizzi[id]:null;
+  const opts=sel=>`<option value="">—</option>`+ind.map(([id,r])=>`<option value="${id}"${sel===id?' selected':''}>${vEsc(r.nome)}</option>`).join('');
+  const trHtml=tr.map(([id,r])=>{const a=nm(r.da),b=nm(r.a);return `<div style="min-width:240px"><label style="${lab}">${A?`<select onchange="logSet('tratte','${id}','da',this.value)" style="${inp};padding:2px">${opts(r.da)}</select> → <select onchange="logSet('tratte','${id}','a',this.value)" style="${inp};padding:2px">${opts(r.a)}</select> <button class="btn-icon" onclick="logDel('tratte','${id}')">✕</button>`:`${vEsc(a?a.nome:'')} → ${vEsc(b?b.nome:'')}`} — tempo di percorrenza</label>
+    <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.min)}" placeholder="es. 20 minuti" onchange="logSet('tratte','${id}','min',this.value)" style="${inp};width:120px">`:`<span>${vEsc(r.min)}</span>`}${a&&b&&a.ind&&b.ind?`<a href="${dirUrl(a.ind,b.ind)}" target="_blank" rel="noopener" style="font-size:14px">🧭 Indicazioni</a>`:''}</div></div>`;}).join('');
+  const ceHtml=ce.map(([id,r])=>`<li style="margin:3px 0">${A?`<input value="${vEsc(r.nome)}" onchange="logSet('cerimonia','${id}','nome',this.value)" style="${inp};width:200px"> <input value="${vEsc(r.testo)}" onchange="logSet('cerimonia','${id}','testo',this.value)" style="${inp};width:min(420px,60vw)"> <button class="btn-icon" onclick="logDel('cerimonia','${id}')">✕</button>`:`<span style="color:var(--gray)">${vEsc(r.nome)}:</span> ${vEsc(r.testo)}`}</li>`).join('');
+  const add=(k,t)=>A?`<button class="btn-sm" style="margin-top:10px" onclick="logAdd('${k}')">${t}</button>`:'';
+  const show=A||ind.length||tr.length||ce.length;
+  box.innerHTML=show?`<div class="form-card" style="margin-bottom:16px"><h4 style="${h}">Indirizzi della giornata</h4><div style="display:flex;gap:14px;flex-wrap:wrap">${indHtml}</div>${add('indirizzi','+ Aggiungi indirizzo')}
+    ${tr.length||A?`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px">${trHtml}</div>${add('tratte','+ Aggiungi tragitto')}`:''}</div>
+    <div class="form-card" style="margin-bottom:16px"><h4 style="${h}">Dati cerimonia — genitori e testimoni</h4><ul style="margin:0;padding-left:18px">${ceHtml}</ul>${add('cerimonia','+ Aggiungi riga')}</div>`:'';
+  if(LANG!=='it')applyI18nDom();
+}
+window.logAdd=async function(k){const v={indirizzi:{nome:'Chiesa',ind:''},tratte:{da:'',a:'',min:''},cerimonia:{nome:'Genitori della Sposa',testo:''}}[k];await push(ref(db,`matrimoni/${CW_ID}/logistica/${k}`),v);};
+window.logSet=async function(k,id,f,v){await set(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}/${f}`),String(v).trim());};
+window.logDel=async function(k,id){await remove(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}`));};
+// ── Numeri di riferimento ──
+function renderRif(){
+  const el=document.getElementById('rif-list');if(!el)return;
+  const items=Object.entries(numeriRif||{});
+  el.innerHTML=items.map(([id,r])=>IS_ADMIN
+    ?`<span style="display:inline-flex;gap:6px;align-items:center;border:1px solid var(--gray-l);padding:6px 10px"><input value="${vEsc(r.nome)}" onchange="updateRif('${id}','nome',this.value)" style="border:none;border-bottom:1px solid var(--gray-l);font-family:inherit;font-size:16px;width:140px;background:transparent"><input value="${vEsc(r.tel)}" onchange="updateRif('${id}','tel',this.value)" style="border:none;border-bottom:1px solid var(--gray-l);font-family:inherit;font-size:16px;width:130px;background:transparent"><button class="btn-icon" onclick="delRif('${id}')">✕</button></span>`
+    :`<span style="border:1px solid var(--gray-l);padding:6px 12px;font-size:16px"><b>${vEsc(r.nome)}</b> · <a href="tel:${vEsc(r.tel)}" style="color:inherit">${vEsc(r.tel)}</a></span>`).join('')
+    +(IS_ADMIN?`<button class="btn-sm" onclick="addRif()">+ Aggiungi numero</button>`:(items.length?'':'<span style="color:var(--gray);font-size:15px">—</span>'));
+  const box=document.getElementById('rif-box');if(box&&!IS_ADMIN)box.style.display=items.length?'':'none';
+}
+window.addRif=async function(){await push(ref(db,`matrimoni/${CW_ID}/numeriRif`),{nome:'Nome',tel:''});};
+window.updateRif=async function(id,f,v){await set(ref(db,`matrimoni/${CW_ID}/numeriRif/${id}/${f}`),v.trim());};
+window.delRif=async function(id){await remove(ref(db,`matrimoni/${CW_ID}/numeriRif/${id}`));};
+// ── Esportazione scheda fornitori ──
+function vendorRows(){
+  return Object.values(vendors).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||(a.nome||'').localeCompare(b.nome||'')).map(v=>({
+    'Categoria':v.cat||'','Ruolo':v.ruolo||'','Nome':v.nome||'','Contatto':v.contatto||'','Contattato':v.contattato?'Sì':'No','Prenotato':v.prenotato?'Sì':'No','Stato':v.stato||'Da contattare','Importo':Math.round(vendorTotal(v)*100)/100,'Versato':accontiTotal(v)||0,'Scadenza':v.scadenza||'','Note':v.note||''}));
+}
+const VH=['Categoria','Ruolo','Nome','Contatto','Contattato','Prenotato','Stato','Importo','Versato','Scadenza','Note'];
+window.exportVendorsCSV=function(){
+  const rows=[VH].concat(vendorRows().map(r=>VH.map(h=>r[h])));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8;'}),'fornitori.csv');
+};
+window.exportVendorsXLS=function(){
+  const ws=XLSX.utils.json_to_sheet(vendorRows(),{header:VH});
+  const range=XLSX.utils.decode_range(ws['!ref']);
+  for(let c=range.s.c;c<=range.e.c;c++){const cell=ws[XLSX.utils.encode_cell({r:0,c:c})];if(cell)cell.s={font:{bold:true},fill:{fgColor:{rgb:'F7F0D8'}}};}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Fornitori');
+  XLSX.writeFile(wb,'fornitori.xlsx');
+};
+window.exportVendorsPDF=function(){
+  const rows=vendorRows();const couple=wName(CW_DATA,null);
+  const rif=Object.values(numeriRif||{}).map(r=>`${vEsc(r.nome)} ${vEsc(r.tel)}`).join(' &nbsp;·&nbsp; ');
+  const cats=[...new Set(rows.map(r=>r.Categoria))];
+  const w=window.open('','_blank');if(!w)return;
+  w.document.write(`<html><head><meta charset="utf-8"><title>${vEsc(couple)} — Fornitori</title><style>body{font-family:Georgia,serif;margin:26px;color:#1a1a1a}h1{font-size:22px;margin:0}h2{font-size:12px;color:#b08d57;letter-spacing:2px;text-transform:uppercase;font-weight:400;margin:2px 0 8px}h3{font-size:16px;border-bottom:2px solid #1a1a1a;padding-bottom:3px;margin:18px 0 0}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777;padding:5px 6px;border-bottom:1px solid #999}td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}tr{page-break-inside:avoid}.r{font-size:12px;margin:0 0 6px;color:#444}</style></head><body><h1>${vEsc(couple)}</h1><h2>Scheda fornitori${CW_DATA.data?' — '+vEsc(formatDate(CW_DATA.data)):''}</h2>${rif?`<p class="r"><b>Numeri di riferimento:</b> ${rif}</p>`:''}
+  ${cats.map(c=>`<h3>${vEsc(c)}</h3><table><thead><tr><th>Ruolo</th><th>Nome</th><th>Contatto</th><th>Contattato</th><th>Prenotato</th><th>Stato</th><th>Note</th></tr></thead><tbody>${rows.filter(r=>r.Categoria===c).map(r=>`<tr><td>${vEsc(r.Ruolo)}</td><td><b>${vEsc(r.Nome)}</b></td><td>${vEsc(r.Contatto)}</td><td>${r.Contattato}</td><td>${r.Prenotato}</td><td>${vEsc(r.Stato)}</td><td>${vEsc(r.Note)}</td></tr>`).join('')}</tbody></table>`).join('')}
+  <script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
+  w.document.close();
+};
 
 // ── CONCEPT & MOODBOARD ──
 const mbEsc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5335,7 +5468,7 @@ window.openVendorEdit=function(id){
   if(!v)return;
   document.getElementById('edit-vendor-id').value=id;
   document.getElementById('ev-cat').value=v.cat||'Altro';
-  document.getElementById('ev-nome').value=v.nome||'';
+  document.getElementById('ev-nome').value=v.nome||'';document.getElementById('ev-ruolo').value=v.ruolo||'';document.getElementById('ev-contattato').checked=!!v.contattato;document.getElementById('ev-prenotato').checked=!!v.prenotato;document.getElementById('ev-visibile').checked=v.visibile!==false;
   document.getElementById('ev-cont').value=v.contatto||'';
   document.getElementById('ev-imp').value=v.importo||'';
   ppApply('ev',v);
@@ -5412,7 +5545,7 @@ window.saveVendorEdit=async function(){
   if(!nome){document.getElementById('edit-vendor-err').textContent='Il nome è obbligatorio';return;}
   const updates={
     cat:document.getElementById('ev-cat').value,
-    nome,
+    nome,ruolo:document.getElementById('ev-ruolo').value.trim(),contattato:document.getElementById('ev-contattato').checked,prenotato:document.getElementById('ev-prenotato').checked,visibile:document.getElementById('ev-visibile').checked,
     contatto:document.getElementById('ev-cont').value.trim(),
     importo:parseFloat(document.getElementById('ev-imp').value)||0,
     ...ppFields('ev'),
@@ -5435,7 +5568,7 @@ function formatDate(d){
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
-window.renderAll=function(){renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
+window.renderAll=function(){renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
 </script>
 </body>
 </html>
