@@ -1704,6 +1704,9 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Modifica o aggiungi":"Edit or add",
+"Fatto":"Done",
+"— tempo di percorrenza (opzionale)":"— travel time (optional)",
 "Indirizzi della giornata":"Addresses of the day",
 "+ Aggiungi indirizzo":"+ Add address",
 "+ Aggiungi tragitto":"+ Add route",
@@ -1873,6 +1876,9 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Modifica o aggiungi":"Modifier ou ajouter",
+"Fatto":"Terminé",
+"— tempo di percorrenza (opzionale)":"— temps de trajet (facultatif)",
 "Indirizzi della giornata":"Adresses de la journée",
 "+ Aggiungi indirizzo":"+ Ajouter une adresse",
 "+ Aggiungi tragitto":"+ Ajouter un trajet",
@@ -4423,28 +4429,43 @@ window.quickAddVendor=async function(){
 // ── Logistica giornata: indirizzi, tratte, cerimonia ──
 const mapsQ=a=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(a);
 const dirUrl=(a,b)=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b)+'&travelmode=driving';
+window._logEdit=false;
+function logDefaults(){
+  const ev=isEvT(CW_DATA);
+  if(ev)return{ind:[['ritrovo','Ritrovo'],['location','Location']],tr:[['t3','ritrovo','location']],ce:[]};
+  return{ind:[['casa_sposa','Casa della Sposa'],['casa_sposo','Casa dello Sposo'],['chiesa','Chiesa'],['location','Location']],
+    tr:[['t1','casa_sposa','chiesa'],['t2','casa_sposo','chiesa'],['t3','chiesa','location']],
+    ce:[['gen_sposa','Genitori della Sposa'],['gen_sposo','Genitori dello Sposo'],['tes_sposa','Testimoni della Sposa'],['tes_sposo','Testimoni dello Sposo']]};
+}
 function renderLogistica(){
   const box=document.getElementById('logistica-box');if(!box)return;
-  const L=logistica||{},ind=Object.entries(L.indirizzi||{}),tr=Object.entries(L.tratte||{}),ce=Object.entries(L.cerimonia||{});
-  const A=IS_ADMIN;
-  const lab='font-size:13px;color:var(--gray);display:block;margin-bottom:3px';
-  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent';
-  const h='font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:0 0 10px';
-  const indHtml=ind.map(([id,r])=>`<div style="min-width:240px;flex:1"><label style="${lab}">${A?`<input value="${vEsc(r.nome)}" onchange="logSet('indirizzi','${id}','nome',this.value)" style="${inp};border:none;padding:0;font-size:13px;color:var(--gray);width:140px">`:vEsc(r.nome)}${A?` <button class="btn-icon" onclick="logDel('indirizzi','${id}')">✕</button>`:''}</label>
-    <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.ind)}" onchange="logSet('indirizzi','${id}','ind',this.value)" style="${inp};flex:1;min-width:0">`:`<span style="flex:1">${vEsc(r.ind)}</span>`}${r.ind?`<a href="${mapsQ(r.ind)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div></div>`).join('');
-  const nm=id=>(L.indirizzi&&L.indirizzi[id])?L.indirizzi[id]:null;
+  const A=IS_ADMIN,L=logistica||{},D=logDefaults();
+  const SI=L.indirizzi||{},ST=L.tratte||{},SC=L.cerimonia||{};
+  // elenchi uniti: default + extra
+  const ind=D.ind.map(([id,n])=>[id,{nome:n,ind:'',...(SI[id]||{})},true]).concat(Object.entries(SI).filter(([id])=>!D.ind.some(d=>d[0]===id)).map(([id,r])=>[id,r,false]));
+  const tr=D.tr.map(([id,da,a])=>[id,{da,a,min:'',...(ST[id]||{})},true]).concat(Object.entries(ST).filter(([id])=>!D.tr.some(d=>d[0]===id)).map(([id,r])=>[id,r,false]));
+  const ce=D.ce.map(([id,n])=>[id,{nome:n,testo:'',...(SC[id]||{})},true]).concat(Object.entries(SC).filter(([id])=>!D.ce.some(d=>d[0]===id)).map(([id,r])=>[id,r,false]));
+  const byId=Object.fromEntries(ind.map(([id,r])=>[id,r]));
+  const lab='font-size:12px;color:var(--gray);display:block;margin-bottom:4px;letter-spacing:.5px';
+  const inp='font-family:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--gray-l);background:var(--white,#fff);width:100%;box-sizing:border-box';
+  const h='font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:0 0 12px';
+  const x=(k,id,fixed)=>(A&&!fixed)?` <button class="btn-icon" onclick="logDel('${k}','${id}')">✕</button>`:'';
+  const indHtml=ind.map(([id,r,fx])=>`<div style="flex:1 1 230px;min-width:200px"><label style="${lab}">${vEsc(r.nome)}${x('indirizzi',id,fx)}</label>
+    <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.ind)}" placeholder="Indirizzo" onchange="logSet('indirizzi','${id}','ind',this.value)" style="${inp}">`:`<span style="flex:1">${vEsc(r.ind||'—')}</span>`}${r.ind?`<a href="${mapsQ(r.ind)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div></div>`).join('');
   const opts=sel=>`<option value="">—</option>`+ind.map(([id,r])=>`<option value="${id}"${sel===id?' selected':''}>${vEsc(r.nome)}</option>`).join('');
-  const trHtml=tr.map(([id,r])=>{const a=nm(r.da),b=nm(r.a);return `<div style="min-width:240px"><label style="${lab}">${A?`<select onchange="logSet('tratte','${id}','da',this.value)" style="${inp};padding:2px">${opts(r.da)}</select> → <select onchange="logSet('tratte','${id}','a',this.value)" style="${inp};padding:2px">${opts(r.a)}</select> <button class="btn-icon" onclick="logDel('tratte','${id}')">✕</button>`:`${vEsc(a?a.nome:'')} → ${vEsc(b?b.nome:'')}`} — tempo di percorrenza</label>
-    <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.min)}" placeholder="es. 20 minuti" onchange="logSet('tratte','${id}','min',this.value)" style="${inp};width:120px">`:`<span>${vEsc(r.min)}</span>`}${a&&b&&a.ind&&b.ind?`<a href="${dirUrl(a.ind,b.ind)}" target="_blank" rel="noopener" style="font-size:14px">🧭 Indicazioni</a>`:''}</div></div>`;}).join('');
-  const ceHtml=ce.map(([id,r])=>`<li style="margin:3px 0">${A?`<input value="${vEsc(r.nome)}" onchange="logSet('cerimonia','${id}','nome',this.value)" style="${inp};width:200px"> <input value="${vEsc(r.testo)}" onchange="logSet('cerimonia','${id}','testo',this.value)" style="${inp};width:min(420px,60vw)"> <button class="btn-icon" onclick="logDel('cerimonia','${id}')">✕</button>`:`<span style="color:var(--gray)">${vEsc(r.nome)}:</span> ${vEsc(r.testo)}`}</li>`).join('');
-  const add=(k,t)=>A?`<button class="btn-sm" style="margin-top:10px" onclick="logAdd('${k}')">${t}</button>`:'';
-  const show=A||ind.length||tr.length||ce.length;
-  box.innerHTML=show?`<div class="form-card" style="margin-bottom:16px"><h4 style="${h}">Indirizzi della giornata</h4><div style="display:flex;gap:14px;flex-wrap:wrap">${indHtml}</div>${add('indirizzi','+ Aggiungi indirizzo')}
-    ${tr.length||A?`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:16px">${trHtml}</div>${add('tratte','+ Aggiungi tragitto')}`:''}</div>
-    <div class="form-card" style="margin-bottom:16px"><h4 style="${h}">Dati cerimonia — genitori e testimoni</h4><ul style="margin:0;padding-left:18px">${ceHtml}</ul>${add('cerimonia','+ Aggiungi riga')}</div>`:'';
+  const trHtml=tr.map(([id,r,fx])=>{const a=byId[r.da],b=byId[r.a];return `<div style="flex:1 1 230px;min-width:200px"><label style="${lab}">${A&&!fx?`<select onchange="logSet('tratte','${id}','da',this.value)" style="font-size:12px">${opts(r.da)}</select> → <select onchange="logSet('tratte','${id}','a',this.value)" style="font-size:12px">${opts(r.a)}</select>${x('tratte',id,fx)}`:`${vEsc(a?a.nome:'')} → ${vEsc(b?b.nome:'')}`} — tempo di percorrenza (opzionale)</label>
+    <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.min)}" placeholder="es. 20 minuti" onchange="logSet('tratte','${id}','min',this.value)" style="${inp};max-width:150px">`:`<span>${vEsc(r.min||'—')}</span>`}${a&&b&&a.ind&&b.ind?`<a href="${dirUrl(a.ind,b.ind)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">🧭 Indicazioni</a>`:''}</div></div>`;}).join('');
+  const filled=ce.filter(([i,r])=>r.testo);
+  const ceView=filled.length?`<ul style="margin:0;padding-left:20px;line-height:1.9">${filled.map(([i,r])=>`<li><span style="color:var(--gray)">${vEsc(r.nome)}:</span> ${vEsc(r.testo)}</li>`).join('')}</ul>`:'<p style="margin:0;color:var(--gray);font-size:15px">—</p>';
+  const ceEdit=ce.map(([id,r,fx])=>`<div style="display:flex;gap:8px;margin:6px 0;align-items:center;flex-wrap:wrap">${fx?`<span style="width:200px;font-size:15px;color:var(--gray)">${vEsc(r.nome)}</span>`:`<input value="${vEsc(r.nome)}" onchange="logSet('cerimonia','${id}','nome',this.value)" style="${inp};width:200px">`}<input value="${vEsc(r.testo)}" placeholder="Nomi" onchange="logSet('cerimonia','${id}','testo',this.value)" style="${inp};flex:1;min-width:200px">${x('cerimonia',id,fx)}</div>`).join('')+`<button class="btn-sm" style="margin-top:6px" onclick="logAdd('cerimonia')">+ Aggiungi riga</button>`;
+  const hasAny=ind.some(i=>i[1].ind)||ce.some(c=>c[1].testo)||tr.some(t=>t[1].min);
+  if(!A&&!hasAny){box.innerHTML='';return;}
+  box.innerHTML=`<div class="form-card" style="margin-bottom:16px"><h4 style="${h}">Indirizzi della giornata</h4><div style="display:flex;gap:16px 18px;flex-wrap:wrap">${indHtml}</div>${A?`<button class="btn-sm" style="margin-top:12px" onclick="logAdd('indirizzi')">+ Aggiungi indirizzo</button>`:''}
+    <div style="display:flex;gap:16px 18px;flex-wrap:wrap;margin-top:18px">${trHtml}</div>${A?`<button class="btn-sm" style="margin-top:12px" onclick="logAdd('tratte')">+ Aggiungi tragitto</button>`:''}</div>
+    ${D.ce.length||filled.length?`<div class="form-card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><h4 style="${h};margin:0">Dati cerimonia — genitori e testimoni</h4>${A?`<button class="btn-sm" onclick="window._logEdit=!window._logEdit;renderLogistica()">${window._logEdit?'Fatto':'Modifica o aggiungi'}</button>`:''}</div>${A&&window._logEdit?ceEdit:ceView}</div>`:''}`;
   if(LANG!=='it')applyI18nDom();
 }
-window.logAdd=async function(k){const v={indirizzi:{nome:'Chiesa',ind:''},tratte:{da:'',a:'',min:''},cerimonia:{nome:'Genitori della Sposa',testo:''}}[k];await push(ref(db,`matrimoni/${CW_ID}/logistica/${k}`),v);};
+window.logAdd=async function(k){const v={indirizzi:{nome:'Nuovo indirizzo',ind:''},tratte:{da:'',a:'',min:''},cerimonia:{nome:'Altro',testo:''}}[k];await push(ref(db,`matrimoni/${CW_ID}/logistica/${k}`),v);};
 window.logSet=async function(k,id,f,v){await set(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}/${f}`),String(v).trim());};
 window.logDel=async function(k,id){await remove(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}`));};
 // ── Numeri di riferimento ──
