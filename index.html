@@ -4462,9 +4462,10 @@ function renderLogistica(){
   if(!A&&!hasAny){box.innerHTML='';return;}
   box.innerHTML=`<div class="form-card" style="margin-bottom:16px"><h4 style="${h}">Indirizzi della giornata</h4><div style="display:flex;gap:16px 18px;flex-wrap:wrap">${indHtml}</div>${A?`<button class="btn-sm" style="margin-top:12px" onclick="logAdd('indirizzi')">+ Aggiungi indirizzo</button>`:''}
     <div style="display:flex;gap:16px 18px;flex-wrap:wrap;margin-top:18px">${trHtml}</div>${A?`<button class="btn-sm" style="margin-top:12px" onclick="logAdd('tratte')">+ Aggiungi tragitto</button>`:''}</div>
-    ${D.ce.length||filled.length?`<div class="form-card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><h4 style="${h};margin:0">Dati cerimonia — genitori e testimoni</h4>${A?`<button class="btn-sm" onclick="window._logEdit=!window._logEdit;renderLogistica()">${window._logEdit?'Fatto':'Modifica o aggiungi'}</button>`:''}</div>${A&&window._logEdit?ceEdit:ceView}</div>`:''}`;
+    ${D.ce.length||filled.length?`<div class="form-card" style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><h4 style="${h};margin:0">Dati cerimonia — genitori e testimoni</h4>${A?`<button class="btn-sm" onclick="logToggle()">${window._logEdit?'Fatto':'Modifica o aggiungi'}</button>`:''}</div>${A&&window._logEdit?ceEdit:ceView}</div>`:''}`;
   if(LANG!=='it')applyI18nDom();
 }
+window.logToggle=function(){window._logEdit=!window._logEdit;renderLogistica();};
 window.logAdd=async function(k){const v={indirizzi:{nome:'Nuovo indirizzo',ind:''},tratte:{da:'',a:'',min:''},cerimonia:{nome:'Altro',testo:''}}[k];await push(ref(db,`matrimoni/${CW_ID}/logistica/${k}`),v);};
 window.logSet=async function(k,id,f,v){await set(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}/${f}`),String(v).trim());};
 window.logDel=async function(k,id){await remove(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}`));};
