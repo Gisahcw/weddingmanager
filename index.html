@@ -1704,6 +1704,8 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"+ Dalla scheda fornitori…":"+ From vendor sheet…",
+"+ Aggiungi a mano":"+ Add manually",
 "Modifica o aggiungi":"Edit or add",
 "Fatto":"Done",
 "— tempo di percorrenza (opzionale)":"— travel time (optional)",
@@ -1876,6 +1878,8 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"+ Dalla scheda fornitori…":"+ Depuis la fiche prestataires…",
+"+ Aggiungi a mano":"+ Ajouter à la main",
 "Modifica o aggiungi":"Modifier ou ajouter",
 "Fatto":"Terminé",
 "— tempo di percorrenza (opzionale)":"— temps de trajet (facultatif)",
@@ -3103,7 +3107,7 @@ function loadWedding(wid,w){
   renderDayBar();
   const L1=onValue(ref(db,`matrimoni/${wid}/ospiti`),(s)=>{guests=s.exists()?s.val():{};renderGuests();renderSeating();renderDashboard();if(typeof renderPiantina==='function'&&!salaDrag)renderPiantina();if(document.getElementById('view-checkin')?.style.display!=='none')renderCheckin();});
   const L2=onValue(ref(db,`matrimoni/${wid}/budget`),(s)=>{const d=s.exists()?s.val():{};budget=d.voci||{};document.getElementById('budget-max').value=d.max||20000;budgetIvaDefault=d.ivaDefault!==undefined?d.ivaDefault:22;const bid=document.getElementById('budget-iva-default');if(bid)bid.value=String(budgetIvaDefault);renderBudget();});
-  const L3=onValue(ref(db,`matrimoni/${wid}/fornitori`),(s)=>{vendors=s.exists()?s.val():{};renderVendors();renderBudget();});
+  const L3=onValue(ref(db,`matrimoni/${wid}/fornitori`),(s)=>{vendors=s.exists()?s.val():{};renderVendors();renderRif();renderBudget();});
   const L4=onValue(ref(db,`matrimoni/${wid}/checklist`),(s)=>{checklist=s.exists()?s.val():{};renderChecklist();});
   const L5=onValue(ref(db,`matrimoni/${wid}/timeline`),(s)=>{timeline=s.exists()?s.val():{};renderTimeline();});
   const L5b=onValue(ref(db,`matrimoni/${wid}/timelineB`),(s)=>{timelineB=s.exists()?s.val():{};renderTimelineB();});
@@ -4450,7 +4454,7 @@ function renderLogistica(){
   const inp='font-family:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--gray-l);background:var(--white,#fff);width:100%;box-sizing:border-box';
   const h='font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:0 0 12px';
   const x=(k,id,fixed)=>(A&&!fixed)?` <button class="btn-icon" onclick="logDel('${k}','${id}')">✕</button>`:'';
-  const indHtml=ind.map(([id,r,fx])=>`<div style="flex:1 1 230px;min-width:200px"><label style="${lab}">${vEsc(r.nome)}${x('indirizzi',id,fx)}</label>
+  const indHtml=ind.map(([id,r,fx])=>`<div style="flex:1 1 230px;min-width:200px"><label style="${lab}">${A?`<input value="${vEsc(r.nome)}" onchange="logSet('indirizzi','${id}','nome',this.value)" style="border:none;border-bottom:1px dashed var(--gray-l);background:transparent;font-family:inherit;font-size:12px;color:var(--gray);width:75%">`:vEsc(r.nome)}${x('indirizzi',id,fx)}</label>
     <div style="display:flex;gap:8px;align-items:center">${A?`<input value="${vEsc(r.ind)}" placeholder="Indirizzo" onchange="logSet('indirizzi','${id}','ind',this.value)" style="${inp}">`:`<span style="flex:1">${vEsc(r.ind||'—')}</span>`}${r.ind?`<a href="${mapsQ(r.ind)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div></div>`).join('');
   const opts=sel=>`<option value="">—</option>`+ind.map(([id,r])=>`<option value="${id}"${sel===id?' selected':''}>${vEsc(r.nome)}</option>`).join('');
   const trHtml=tr.map(([id,r,fx])=>{const a=byId[r.da],b=byId[r.a];return `<div style="flex:1 1 230px;min-width:200px"><label style="${lab}">${A&&!fx?`<select onchange="logSet('tratte','${id}','da',this.value)" style="font-size:12px">${opts(r.da)}</select> → <select onchange="logSet('tratte','${id}','a',this.value)" style="font-size:12px">${opts(r.a)}</select>${x('tratte',id,fx)}`:`${vEsc(a?a.nome:'')} → ${vEsc(b?b.nome:'')}`} — tempo di percorrenza (opzionale)</label>
@@ -4470,16 +4474,24 @@ window.logAdd=async function(k){const v={indirizzi:{nome:'Nuovo indirizzo',ind:'
 window.logSet=async function(k,id,f,v){await set(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}/${f}`),String(v).trim());};
 window.logDel=async function(k,id){await remove(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}`));};
 // ── Numeri di riferimento ──
+function rifResolve(r){
+  if(r&&r.vid){const v=vendors[r.vid];if(v)return{nome:v.nome||'',ruolo:v.ruolo||v.cat||'',tel:v.contatto||'',linked:true};return{nome:'(fornitore eliminato)',ruolo:'',tel:'',linked:true};}
+  return{nome:(r&&r.nome)||'',ruolo:(r&&r.ruolo)||'',tel:(r&&r.tel)||'',linked:false};
+}
 function renderRif(){
   const el=document.getElementById('rif-list');if(!el)return;
   const items=Object.entries(numeriRif||{});
-  el.innerHTML=items.map(([id,r])=>IS_ADMIN
-    ?`<span style="display:inline-flex;gap:6px;align-items:center;border:1px solid var(--gray-l);padding:6px 10px"><input value="${vEsc(r.nome)}" onchange="updateRif('${id}','nome',this.value)" style="border:none;border-bottom:1px solid var(--gray-l);font-family:inherit;font-size:16px;width:140px;background:transparent"><input value="${vEsc(r.tel)}" onchange="updateRif('${id}','tel',this.value)" style="border:none;border-bottom:1px solid var(--gray-l);font-family:inherit;font-size:16px;width:130px;background:transparent"><button class="btn-icon" onclick="delRif('${id}')">✕</button></span>`
-    :`<span style="border:1px solid var(--gray-l);padding:6px 12px;font-size:16px"><b>${vEsc(r.nome)}</b> · <a href="tel:${vEsc(r.tel)}" style="color:inherit">${vEsc(r.tel)}</a></span>`).join('')
-    +(IS_ADMIN?`<button class="btn-sm" onclick="addRif()">+ Aggiungi numero</button>`:(items.length?'':'<span style="color:var(--gray);font-size:15px">—</span>'));
+  const st='border:none;border-bottom:1px solid var(--gray-l);font-family:inherit;font-size:16px;background:transparent';
+  el.innerHTML=items.map(([id,r0])=>{const r=rifResolve(r0);return IS_ADMIN
+    ?(r.linked
+      ?`<span style="display:inline-flex;gap:8px;align-items:center;border:1px solid var(--gray-l);padding:6px 10px"><b>${vEsc(r.nome)}</b><span style="color:var(--gray)">(${vEsc(r.ruolo)})</span> ${vEsc(r.tel)}<button class="btn-icon" onclick="delRif('${id}')">✕</button></span>`
+      :`<span style="display:inline-flex;gap:6px;align-items:center;border:1px solid var(--gray-l);padding:6px 10px"><input value="${vEsc(r.nome)}" placeholder="Nome" onchange="updateRif('${id}','nome',this.value)" style="${st};width:130px"><input value="${vEsc(r.ruolo)}" placeholder="Ruolo" onchange="updateRif('${id}','ruolo',this.value)" style="${st};width:120px"><input value="${vEsc(r.tel)}" placeholder="Telefono" onchange="updateRif('${id}','tel',this.value)" style="${st};width:120px"><button class="btn-icon" onclick="delRif('${id}')">✕</button></span>`)
+    :`<span style="border:1px solid var(--gray-l);padding:6px 12px;font-size:16px"><b>${vEsc(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${vEsc(r.ruolo)})</span>`:''} · <a href="tel:${vEsc(r.tel)}" style="color:inherit">${vEsc(r.tel)}</a></span>`;}).join('')
+    +(IS_ADMIN?`<select id="rif-vsel" onchange="addRifFromVendor(this.value);this.value=''" style="font-family:inherit;font-size:15px;padding:6px"><option value="">+ Dalla scheda fornitori…</option>${Object.entries(vendors).filter(([i,v])=>v.nome).sort((x,y)=>(x[1].cat||'').localeCompare(y[1].cat||'')).map(([i,v])=>`<option value="${i}">${vEsc(v.cat||'')} — ${vEsc(v.nome)}</option>`).join('')}</select><button class="btn-sm" onclick="addRif()">+ Aggiungi a mano</button>`:(items.length?'':'<span style="color:var(--gray);font-size:15px">—</span>'));
   const box=document.getElementById('rif-box');if(box&&!IS_ADMIN)box.style.display=items.length?'':'none';
 }
-window.addRif=async function(){await push(ref(db,`matrimoni/${CW_ID}/numeriRif`),{nome:'Nome',tel:''});};
+window.addRifFromVendor=async function(vid){if(!vid)return;if(Object.values(numeriRif||{}).some(r=>r.vid===vid))return;await push(ref(db,`matrimoni/${CW_ID}/numeriRif`),{vid});};
+window.addRif=async function(){await push(ref(db,`matrimoni/${CW_ID}/numeriRif`),{nome:'Nome',ruolo:'',tel:''});};
 window.updateRif=async function(id,f,v){await set(ref(db,`matrimoni/${CW_ID}/numeriRif/${id}/${f}`),v.trim());};
 window.delRif=async function(id){await remove(ref(db,`matrimoni/${CW_ID}/numeriRif/${id}`));};
 // ── Esportazione scheda fornitori ──
@@ -4502,7 +4514,7 @@ window.exportVendorsXLS=function(){
 };
 window.exportVendorsPDF=function(){
   const rows=vendorRows();const couple=wName(CW_DATA,null);
-  const rif=Object.values(numeriRif||{}).map(r=>`${vEsc(r.nome)} ${vEsc(r.tel)}`).join(' &nbsp;·&nbsp; ');
+  const rif=Object.values(numeriRif||{}).map(rifResolve).map(r=>`${vEsc(r.nome)}${r.ruolo?' ('+vEsc(r.ruolo)+')':''} ${vEsc(r.tel)}`).join(' &nbsp;·&nbsp; ');
   const cats=[...new Set(rows.map(r=>r.Categoria))];
   const w=window.open('','_blank');if(!w)return;
   w.document.write(`<html><head><meta charset="utf-8"><title>${vEsc(couple)} — Fornitori</title><style>body{font-family:Georgia,serif;margin:26px;color:#1a1a1a}h1{font-size:22px;margin:0}h2{font-size:12px;color:#b08d57;letter-spacing:2px;text-transform:uppercase;font-weight:400;margin:2px 0 8px}h3{font-size:16px;border-bottom:2px solid #1a1a1a;padding-bottom:3px;margin:18px 0 0}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777;padding:5px 6px;border-bottom:1px solid #999}td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}tr{page-break-inside:avoid}.r{font-size:12px;margin:0 0 6px;color:#444}</style></head><body><h1>${vEsc(couple)}</h1><h2>Scheda fornitori${CW_DATA.data?' — '+vEsc(formatDate(CW_DATA.data)):''}</h2>${rif?`<p class="r"><b>Numeri di riferimento:</b> ${rif}</p>`:''}
@@ -5358,11 +5370,11 @@ function logisticaPdfHtml(){
   const tr=D.tr.map(([id,da,a])=>({da,a,min:'',...(ST[id]||{})})).concat(Object.entries(ST).filter(([id])=>!D.tr.some(d=>d[0]===id)).map(([id,r])=>r));
   const ce=D.ce.map(([id,n])=>({nome:n,testo:'',...(SC[id]||{})})).concat(Object.entries(SC).filter(([id])=>!D.ce.some(d=>d[0]===id)).map(([id,r])=>r)).filter(r=>r.testo);
   const iF=ind.filter(r=>r.ind),tF=tr.filter(r=>r.min&&by[r.da]&&by[r.a]);
-  const rif=Object.values(numeriRif||{}).filter(r=>r&&(r.tel||r.nome)&&r.tel);
+  const rif=Object.values(numeriRif||{}).map(rifResolve).filter(r=>r.tel);
   if(!iF.length&&!tF.length&&!ce.length&&!rif.length)return '';
   const e=vEsc,hd='font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#b08d57;margin:0 0 10px';
   return `<div style="margin:0 0 28px;font-size:15px;line-height:1.6;page-break-inside:avoid">
-  ${rif.length?`<div style="${hd}">Numeri di riferimento per l'evento</div><div style="margin-bottom:14px">${rif.map(r=>`<span style="display:inline-block;margin:0 22px 4px 0"><b>${e(r.nome)}</b> ${e(r.tel)}</span>`).join('')}</div>`:''}
+  ${rif.length?`<div style="${hd}">Numeri di riferimento per l'evento</div><div style="margin-bottom:14px">${rif.map(r=>`<span style="display:inline-block;margin:0 22px 4px 0"><b>${e(r.nome)}</b>${r.ruolo?` <span style="color:#8a8a8a">(${e(r.ruolo)})</span>`:''} ${e(r.tel)}</span>`).join('')}</div>`:''}
   ${iF.length?`<div style="${hd}">Indirizzi della giornata</div><table style="width:100%;border-collapse:collapse;margin-bottom:12px">${iF.map(r=>`<tr><td style="padding:4px 12px 4px 0;color:#8a8a8a;width:170px;vertical-align:top">${e(r.nome)}</td><td style="padding:4px 0">${e(r.ind)}</td></tr>`).join('')}</table>`:''}
   ${tF.length?`<div style="color:#555;margin-bottom:12px">${tF.map(r=>`<div>${e(by[r.da].nome)} → ${e(by[r.a].nome)}: <b>${e(r.min)}</b></div>`).join('')}</div>`:''}
   ${ce.length?`<div style="${hd};margin-top:16px">Dati cerimonia — genitori e testimoni</div><ul style="margin:0;padding-left:20px">${ce.map(r=>`<li><span style="color:#8a8a8a">${e(r.nome)}:</span> ${e(r.testo)}</li>`).join('')}</ul>`:''}
