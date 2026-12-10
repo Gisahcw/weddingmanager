@@ -5344,6 +5344,30 @@ window.exportTimelineXLS=function(){
   XLSX.writeFile(wb,'timeline.xlsx');
 };
 
+function vendorsPdfHtml(tl){
+  const used=new Set();Object.values(tl||{}).forEach(it=>tlCats(it).forEach(c=>used.add(c)));
+  const list=Object.values(vendors||{}).filter(v=>v.nome&&used.has(v.cat));
+  if(!list.length)return '';
+  const e=vEsc,g={};list.forEach(v=>(g[v.cat]=g[v.cat]||[]).push(v));
+  return `<div style="margin-top:30px;font-size:14px;page-break-inside:avoid"><div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#b08d57;margin:0 0 10px">Fornitori coinvolti</div><table style="width:100%;border-collapse:collapse">${Object.keys(g).sort().map(c=>g[c].map((v,i)=>`<tr><td style="padding:5px 12px 5px 0;color:#8a8a8a;width:170px;vertical-align:top;border-bottom:1px solid #eee">${i?'':e(c)}</td><td style="padding:5px 0;border-bottom:1px solid #eee"><b>${e(v.nome)}</b>${v.ruolo?` <span style="color:#8a8a8a">(${e(v.ruolo)})</span>`:''}${v.contatto?` — ${e(v.contatto)}`:''}</td></tr>`).join('')).join('')}</table></div>`;
+}
+function logisticaPdfHtml(){
+  const L=logistica||{},D=logDefaults(),SI=L.indirizzi||{},ST=L.tratte||{},SC=L.cerimonia||{};
+  const ind=D.ind.map(([id,n])=>({id,nome:n,ind:'',...(SI[id]||{})})).concat(Object.entries(SI).filter(([id])=>!D.ind.some(d=>d[0]===id)).map(([id,r])=>({id,...r})));
+  const by=Object.fromEntries(ind.map(r=>[r.id,r]));
+  const tr=D.tr.map(([id,da,a])=>({da,a,min:'',...(ST[id]||{})})).concat(Object.entries(ST).filter(([id])=>!D.tr.some(d=>d[0]===id)).map(([id,r])=>r));
+  const ce=D.ce.map(([id,n])=>({nome:n,testo:'',...(SC[id]||{})})).concat(Object.entries(SC).filter(([id])=>!D.ce.some(d=>d[0]===id)).map(([id,r])=>r)).filter(r=>r.testo);
+  const iF=ind.filter(r=>r.ind),tF=tr.filter(r=>r.min&&by[r.da]&&by[r.a]);
+  const rif=Object.values(numeriRif||{}).filter(r=>r&&(r.tel||r.nome)&&r.tel);
+  if(!iF.length&&!tF.length&&!ce.length&&!rif.length)return '';
+  const e=vEsc,hd='font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#b08d57;margin:0 0 10px';
+  return `<div style="margin:0 0 28px;font-size:15px;line-height:1.6;page-break-inside:avoid">
+  ${rif.length?`<div style="${hd}">Numeri di riferimento per l'evento</div><div style="margin-bottom:14px">${rif.map(r=>`<span style="display:inline-block;margin:0 22px 4px 0"><b>${e(r.nome)}</b> ${e(r.tel)}</span>`).join('')}</div>`:''}
+  ${iF.length?`<div style="${hd}">Indirizzi della giornata</div><table style="width:100%;border-collapse:collapse;margin-bottom:12px">${iF.map(r=>`<tr><td style="padding:4px 12px 4px 0;color:#8a8a8a;width:170px;vertical-align:top">${e(r.nome)}</td><td style="padding:4px 0">${e(r.ind)}</td></tr>`).join('')}</table>`:''}
+  ${tF.length?`<div style="color:#555;margin-bottom:12px">${tF.map(r=>`<div>${e(by[r.da].nome)} → ${e(by[r.a].nome)}: <b>${e(r.min)}</b></div>`).join('')}</div>`:''}
+  ${ce.length?`<div style="${hd};margin-top:16px">Dati cerimonia — genitori e testimoni</div><ul style="margin:0;padding-left:20px">${ce.map(r=>`<li><span style="color:#8a8a8a">${e(r.nome)}:</span> ${e(r.testo)}</li>`).join('')}</ul>`:''}
+  </div>`;
+}
 window.exportTimelinePDF=function(){
   const w=window.open('','_blank');
   const couple=CW_DATA?`${wName(CW_DATA,null)}`:'';
@@ -5366,8 +5390,10 @@ window.exportTimelinePDF=function(){
     @media print{body{margin:24px}}
   </style></head><body>
     <div class="head"><img src="${logo}" alt="Gisa"><h1>${couple}</h1><div class="sub">${date}</div></div>
+    ${logisticaPdfHtml()}
     <div class="tl-title">Timeline del Giorno${timelineActiveCat()!=='Completa'?' — '+timelineActiveCat():''}</div>
     <table>${rows||'<tr><td style="text-align:center;color:#8a8a8a;padding:24px">Nessun evento</td></tr>'}</table>
+    ${vendorsPdfHtml(timeline)}
   </body></html>`);
   w.document.close();
   setTimeout(()=>w.print(),600);
@@ -5399,8 +5425,10 @@ window.exportTimelinePDFB=function(){
     @media print{body{margin:24px}}
   </style></head><body>
     <div class="head"><img src="${logo}" alt="Gisa"><h1>${couple}</h1><div class="sub">${date}</div></div>
+    ${logisticaPdfHtml()}
     <div class="tl-title">Timeline Piano B — Alternativo${activeCat!=='Completa'?' — '+activeCat:''}</div>
     <table>${rows||'<tr><td style="text-align:center;color:#8a8a8a;padding:24px">Nessun evento</td></tr>'}</table>
+    ${vendorsPdfHtml(timelineB)}
   </body></html>`);
   w.document.close();
   setTimeout(()=>w.print(),600);
