@@ -840,6 +840,7 @@ tr.b-vendor{cursor:pointer}
         <a onclick="showView('seating')" data-view="seating"><span class="icon">⊞</span><span data-t="nav_seating">Tavoli</span></a>
         <a onclick="showView('budget')" data-view="budget" class="admin-only-nav"><span class="icon">◎</span><span data-t="nav_budget">Budget</span></a>
         <a onclick="showView('fornitori')" data-view="fornitori"><span class="icon">✦</span><span data-t="nav_vendors">Fornitori</span></a>
+        <a onclick="showView('agenda')" data-view="agenda"><span class="icon">▦</span><span data-t="nav_agenda">Agenda</span></a>
         <a onclick="showView('moodboard')" data-view="moodboard"><span class="icon">❖</span><span data-t="nav_mood">Concept &amp; Moodboard</span></a>
         <a onclick="showView('timeline')" data-view="timeline" class="admin-only-nav"><span class="icon">◷</span><span data-t="nav_timeline">Timeline</span></a>
         <a onclick="showView('checklist')" data-view="checklist"><span class="icon">✧</span><span data-t="nav_checklist">Percorso</span></a>
@@ -1344,6 +1345,22 @@ tr.b-vendor{cursor:pointer}
       </div>
 
       <!-- CHECKLIST (admin only) -->
+      <div id="view-agenda" class="view-panel fade-in" style="display:none">
+        <div class="form-card admin-only" style="margin-bottom:18px">
+          <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Nuovo appuntamento</h4>
+          <div class="form-grid">
+            <div class="ig"><label>Data</label><input type="date" id="ag-data"></div>
+            <div class="ig"><label>Ora</label><input type="time" id="ag-ora"></div>
+            <div class="ig"><label>Fornitore</label><select id="ag-vid"></select></div>
+            <div class="ig span2"><label>Appuntamento</label><input id="ag-titolo" placeholder="es. Prova menù, Prima prova abito" onkeydown="if(event.key==='Enter')addAgenda()"></div>
+            <div class="ig span2"><label>Luogo</label><input id="ag-luogo" placeholder="Indirizzo o nome del posto"></div>
+            <div class="ig span2"><label>Note</label><input id="ag-note"></div>
+            <div class="ig" style="align-self:end"><button class="btn-add" onclick="addAgenda()">+ Aggiungi</button></div>
+          </div>
+        </div>
+        <div id="agenda-list"></div>
+        <div id="empty-agenda" class="empty-state" style="display:none"><div class="ei">▦</div><p>Nessun appuntamento in agenda</p></div>
+      </div>
       <div id="view-checklist" class="view-panel fade-in" style="display:none">
         <div class="stats-bar wide" id="cl-stats"></div>
         <div class="cl-progress" id="cl-progress-bar"><div class="cl-progress-fill" id="cl-progress-fill" style="width:0%"></div></div>
@@ -1561,7 +1578,7 @@ const ADMIN_UID="VcwNeVwESsOdR2Y2e0EGYOaiQO53";
 
 // ── STATE ──
 let CU=null,CW_ID=null,CW_DATA=null,IS_ADMIN=false;
-let numeriRif={},logistica={};
+let numeriRif={},logistica={},agenda={};
 let guests={},budget={},vendors={},checklist={},timeline={},timelineB={},seatingCfg={tables:10,capacity:10};
 let LS=[],BL=[],VL=[],CL=[],TL=[];
 let moodboard={};
@@ -1573,7 +1590,7 @@ let LOGIN_ROLE=null; // 'planner' | 'sposi' (scelto nella schermata iniziale)
 const T={
   it:{
     nav_dash:'Dashboard',nav_guests:'Ospiti',nav_seating:'Tavoli',nav_budget:'Budget',
-    nav_vendors:'Fornitori',nav_mood:'Concept & Moodboard',nav_timeline:'Timeline',nav_checklist:'Percorso',
+    nav_vendors:'Fornitori',nav_mood:'Concept & Moodboard',nav_timeline:'Timeline',nav_agenda:'Agenda',nav_checklist:'Percorso',
     nav_weddings:'Matrimoni',nav_archive:'Archivio',
     dash_title:'Dashboard',countdown_label:'Al matrimonio',
     rsvp_status:'Stato RSVP',payment_alerts:'Pagamenti in scadenza',
@@ -1613,7 +1630,7 @@ const T={
   },
   fr:{
     nav_dash:'Tableau de bord',nav_guests:'Invités',nav_seating:'Tables',nav_budget:'Budget',
-    nav_vendors:'Prestataires',nav_mood:'Concept & Moodboard',nav_timeline:'Programme',nav_checklist:'Parcours',
+    nav_vendors:'Prestataires',nav_mood:'Concept & Moodboard',nav_timeline:'Programme',nav_agenda:'Agenda',nav_checklist:'Parcours',
     nav_weddings:'Mariages',nav_archive:'Archives',
     dash_title:'Tableau de bord',countdown_label:'Jusqu\'au mariage',
     rsvp_status:'Statut RSVP',payment_alerts:'Paiements à venir',
@@ -1653,7 +1670,7 @@ const T={
   },
   en:{
     nav_dash:'Dashboard',nav_guests:'Guests',nav_seating:'Seating',nav_budget:'Budget',
-    nav_vendors:'Vendors',nav_mood:'Concept & Moodboard',nav_timeline:'Timeline',nav_checklist:'Journey',
+    nav_vendors:'Vendors',nav_mood:'Concept & Moodboard',nav_timeline:'Timeline',nav_agenda:'Agenda',nav_checklist:'Journey',
     nav_weddings:'Weddings',nav_archive:'Archive',
     dash_title:'Dashboard',countdown_label:'To the wedding',
     rsvp_status:'RSVP Status',payment_alerts:'Upcoming payments',
@@ -1704,6 +1721,15 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Agenda":"Agenda",
+"Nuovo appuntamento":"New appointment",
+"Appuntamento":"Appointment",
+"Luogo":"Location",
+"— nessuno / altro —":"— none / other —",
+"+ Aggiungi al calendario":"+ Add to calendar",
+"Nessun appuntamento in agenda":"No appointments in the agenda",
+"Tutto il giorno":"All day",
+"Fatto":"Done",
 "+ Dalla scheda fornitori…":"+ From vendor sheet…",
 "+ Aggiungi a mano":"+ Add manually",
 "Modifica o aggiungi":"Edit or add",
@@ -1878,6 +1904,15 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Agenda":"Agenda",
+"Nuovo appuntamento":"Nouveau rendez-vous",
+"Appuntamento":"Rendez-vous",
+"Luogo":"Lieu",
+"— nessuno / altro —":"— aucun / autre —",
+"+ Aggiungi al calendario":"+ Ajouter au calendrier",
+"Nessun appuntamento in agenda":"Aucun rendez-vous dans l'agenda",
+"Tutto il giorno":"Toute la journée",
+"Fatto":"Terminé",
 "+ Dalla scheda fornitori…":"+ Depuis la fiche prestataires…",
 "+ Aggiungi a mano":"+ Ajouter à la main",
 "Modifica o aggiungi":"Modifier ou ajouter",
@@ -3094,7 +3129,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  numeriRif={};logistica={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  numeriRif={};logistica={};agenda={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3136,7 +3171,8 @@ function loadWedding(wid,w){
   const L7=onValue(ref(db,`matrimoni/${wid}/moodboard`),(s)=>{moodboard=s.exists()?s.val():{};renderMoodboard();});
   const L8=onValue(ref(db,`matrimoni/${wid}/numeriRif`),(s)=>{numeriRif=s.exists()?s.val():{};renderRif();});
   const L9=onValue(ref(db,`matrimoni/${wid}/logistica`),(s)=>{logistica=s.exists()?s.val():{};renderLogistica();});
-  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9];
+  const L10=onValue(ref(db,`matrimoni/${agRoot()}/agenda`),(s)=>{agenda=s.exists()?s.val():{};renderAgenda();});
+  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10];
   showView('dashboard');
 }
 
@@ -3232,6 +3268,10 @@ function renderDashboard(){
     <div class="dash-sum" onclick="showView('seating')"><div class="ds-h">Tavoli</div>
       <div class="ds-t">${present.length-noTable} ospiti assegnati</div>
       <div class="ds-s">${noTable?noTable+' ancora senza tavolo':'Tutti sistemati ✧'}</div></div>`;
+  {const td=new Date();td.setHours(0,0,0,0);const nx=Object.values(agenda||{}).filter(a=>a&&a.data&&!a.fatto&&agDt(a)>=td).sort((x,y)=>agDt(x)-agDt(y));
+  sum+=`<div class="dash-sum" onclick="showView('agenda')"><div class="ds-h">Agenda</div>
+      <div class="ds-t">${nx.length?`${clEsc(agFmt(nx[0].data))}${nx[0].ora?' · '+clEsc(nx[0].ora):''}`:'<span style="color:var(--gray)">Nessun appuntamento</span>'}</div>
+      <div class="ds-s">${nx.length?clEsc(nx[0].titolo||'')+(agVendorName(nx[0])?' — '+clEsc(agVendorName(nx[0])):'')+(nx.length>1?` · altri ${nx.length-1}`:''):''}</div></div>`;}
   if(IS_ADMIN)sum+=`
     <div class="dash-sum" onclick="showView('timeline')"><div class="ds-h">Timeline</div>
       <div class="ds-t">${tl.length?`${clEsc(tl[0].ora)} ${clEsc(tl[0].txt||'')}`:'<span style="color:var(--gray)">Nessun momento inserito</span>'}</div>
@@ -4473,6 +4513,57 @@ window.logToggle=function(){window._logEdit=!window._logEdit;renderLogistica();}
 window.logAdd=async function(k){const v={indirizzi:{nome:'Nuovo indirizzo',ind:''},tratte:{da:'',a:'',min:''},cerimonia:{nome:'Altro',testo:''}}[k];await push(ref(db,`matrimoni/${CW_ID}/logistica/${k}`),v);};
 window.logSet=async function(k,id,f,v){await set(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}/${f}`),String(v).trim());};
 window.logDel=async function(k,id){await remove(ref(db,`matrimoni/${CW_ID}/logistica/${k}/${id}`));};
+
+// ── AGENDA appuntamenti con i fornitori (unica per tutto il matrimonio) ──
+function agRoot(){return dayRoot(CW_ID);}
+function agDt(a){return a.data?new Date(a.data+'T'+(a.ora||'00:00')):null;}
+function agFmt(d){const g=['dom','lun','mar','mer','gio','ven','sab'];const m=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];const x=new Date(d+'T00:00');return `${g[x.getDay()]} ${x.getDate()} ${m[x.getMonth()]} ${x.getFullYear()}`;}
+function agCalUrl(a,forn){
+  const p=n=>String(n).padStart(2,'0');let dates;
+  if(a.ora){const st=new Date(a.data+'T'+a.ora),en=new Date(st.getTime()+3600000);const f=d=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;dates=f(st)+'/'+f(en);}
+  else{const st=new Date(a.data+'T00:00'),en=new Date(st.getTime()+86400000);const f=d=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;dates=f(st)+'/'+f(en);}
+  const title=(a.titolo||'Appuntamento')+(forn?' — '+forn:'');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+dates+'&location='+encodeURIComponent(a.luogo||'')+'&details='+encodeURIComponent(a.note||'');
+}
+function agVendorName(a){const v=a.vid&&vendors[a.vid];return v?v.nome:(a.forn||'');}
+function renderAgenda(){
+  const box=document.getElementById('agenda-list');if(!box)return;
+  const sel=document.getElementById('ag-vid');
+  if(sel){const cur=sel.value;sel.innerHTML='<option value="">— nessuno / altro —</option>'+Object.entries(vendors).filter(([i,v])=>v.nome).sort((x,y)=>(x[1].cat||'').localeCompare(y[1].cat||'')).map(([i,v])=>`<option value="${i}">${vEsc(v.cat||'')} — ${vEsc(v.nome)}</option>`).join('');sel.value=cur;}
+  const A=IS_ADMIN;
+  const items=Object.entries(agenda||{}).filter(([i,a])=>a&&a.data).sort((x,y)=>(agDt(x[1])-agDt(y[1])));
+  document.getElementById('empty-agenda').style.display=items.length?'none':'block';
+  const today=new Date();today.setHours(0,0,0,0);
+  const inp='font-family:inherit;font-size:16px;padding:5px 7px;border:1px solid var(--gray-l);background:transparent';
+  box.innerHTML=items.map(([id,a])=>{
+    const past=agDt(a)<today,forn=agVendorName(a);
+    const dleft=Math.round((new Date(a.data+'T00:00')-today)/86400000);
+    const rel=past?'':(dleft===0?'oggi':dleft===1?'domani':`tra ${dleft} giorni`);
+    return `<div class="form-card" style="margin-bottom:10px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;${past||a.fatto?'opacity:.55':''}">
+      <div style="min-width:150px"><div style="font-family:'Playfair Display',serif;font-size:19px">${vEsc(agFmt(a.data))}</div><div style="color:var(--gold);font-size:16px">${vEsc(a.ora||'Tutto il giorno')}${rel?` · <span style="color:var(--gray)">${rel}</span>`:''}</div></div>
+      <div style="flex:1;min-width:220px">
+        ${A?`<input value="${vEsc(a.titolo)}" onchange="agSet('${id}','titolo',this.value)" style="${inp};width:100%;box-sizing:border-box;font-weight:600">`:`<div style="font-size:18px;font-weight:600">${vEsc(a.titolo||'Appuntamento')}</div>`}
+        ${forn?`<div style="margin-top:4px;color:var(--gray)">${vEsc(forn)}</div>`:''}
+        ${A?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="date" value="${vEsc(a.data)}" onchange="agSet('${id}','data',this.value)" style="${inp}"><input type="time" value="${vEsc(a.ora||'')}" onchange="agSet('${id}','ora',this.value)" style="${inp}"><input value="${vEsc(a.luogo||'')}" placeholder="Luogo" onchange="agSet('${id}','luogo',this.value)" style="${inp};flex:1;min-width:140px"></div><input value="${vEsc(a.note||'')}" placeholder="Note" onchange="agSet('${id}','note',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px">`
+          :`${a.luogo?`<div style="margin-top:4px">📍 <a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener">${vEsc(a.luogo)}</a></div>`:''}${a.note?`<div style="margin-top:4px;font-size:15px;color:#555;white-space:pre-line">${vEsc(a.note)}</div>`:''}`}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <a class="btn-sm" href="${agCalUrl(a,forn)}" target="_blank" rel="noopener" style="text-decoration:none">+ Aggiungi al calendario</a>
+        ${A?`<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" ${a.fatto?'checked':''} onchange="agSet('${id}','fatto',this.checked)"> Fatto</label><button class="btn-icon" onclick="agDel('${id}')">✕</button>`:(a.fatto?'<span style="font-size:14px;color:var(--gray)">✓ Fatto</span>':'')}
+      </div></div>`;}).join('');
+  if(LANG!=='it')applyI18nDom();
+  if(document.getElementById('dash-summary')&&document.getElementById('view-dashboard')&&document.getElementById('view-dashboard').style.display!=='none')renderDashboard();
+}
+window.addAgenda=async function(){
+  const $=i=>document.getElementById(i);
+  const data=$('ag-data').value,titolo=$('ag-titolo').value.trim();
+  if(!data||!titolo){alert('Data e appuntamento sono obbligatori');return;}
+  const vid=$('ag-vid').value;
+  await push(ref(db,`matrimoni/${agRoot()}/agenda`),{data,ora:$('ag-ora').value,titolo,vid,forn:vid&&vendors[vid]?vendors[vid].nome:'',luogo:$('ag-luogo').value.trim(),note:$('ag-note').value.trim(),fatto:false});
+  ['ag-titolo','ag-luogo','ag-note','ag-ora'].forEach(i=>$(i).value='');$('ag-vid').value='';
+};
+window.agSet=async function(id,f,v){await set(ref(db,`matrimoni/${agRoot()}/agenda/${id}/${f}`),typeof v==='boolean'?v:String(v).trim());};
+window.agDel=async function(id){if(!confirm('Eliminare questo appuntamento?'))return;await remove(ref(db,`matrimoni/${agRoot()}/agenda/${id}`));};
 // ── Numeri di riferimento ──
 function rifResolve(r){
   if(r&&r.vid){const v=vendors[r.vid];if(v)return{nome:v.nome||'',ruolo:v.ruolo||v.cat||'',tel:v.contatto||'',linked:true};return{nome:'(fornitore eliminato)',ruolo:'',tel:'',linked:true};}
@@ -5458,6 +5549,7 @@ window.showView=function(name){
   if(name==='budget')renderBudget();
   if(name==='moodboard')renderMoodboard();
   if(name==='checklist')renderChecklist();
+  if(name==='agenda')renderAgenda();
 };
 
 window.closeModal=function(id){document.getElementById(id).classList.remove('active');};
@@ -5630,7 +5722,7 @@ function formatDate(d){
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
-window.renderAll=function(){renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
+window.renderAll=function(){renderAgenda();renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
 </script>
 </body>
 </html>
