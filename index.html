@@ -424,6 +424,7 @@ tr.b-vendor{cursor:pointer}
 .exp-menu button:hover{background:var(--cream,#f6f2ea)}
 .guest-tw td{white-space:nowrap;vertical-align:middle}
 .guest-tw .g-notes{display:flex;align-items:center;gap:6px;max-width:340px;overflow:hidden;font-size:15px}
+.guest-tw .g-notes .g-note{font-style:italic;color:#555}
 .guest-tw .g-notes .g-txt{overflow:hidden;text-overflow:ellipsis;color:var(--gray)}
 .guest-tw .chip{font-size:12px;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;border:1px solid var(--gray-l);flex:none}
 .guest-tw .chip.al{color:#6b3fa0;border-color:#d9c8ee;background:#f5effb}
@@ -992,7 +993,8 @@ input,select,textarea{font-size:16px}
                 <input id="allerg-altro-txt" placeholder="Specifica (es. melanzane, nichel...)" style="width:100%">
               </div>
                 </div>
-                <div class="ig span2"><label data-t="intolerances">Intolleranze / Note</label><input id="g-intoll" placeholder="es. senza glutine..."></div>
+                <div class="ig span2"><label data-t="intolerances">Intolleranze</label><input id="g-intoll" placeholder="es. senza glutine..."></div>
+                <div class="ig span2"><label data-t="notes">Note</label><input id="g-note" placeholder="es. testimone della sposa"></div>
                 <div class="ig admin-only"><label>Nota privata (admin)</label><input id="g-nota-admin" placeholder="Solo tu puoi leggere questo"></div>
               </div>
             </div>
@@ -1485,7 +1487,8 @@ input,select,textarea{font-size:16px}
           <input id="eg-allerg-altro-txt" placeholder="Specifica (es. melanzane, nichel...)" style="width:100%">
         </div>
       </div>
-      <div class="ig span2"><label data-t="intolerances">Intolleranze / Note</label><input id="eg-intoll"></div>
+      <div class="ig span2"><label data-t="intolerances">Intolleranze</label><input id="eg-intoll"></div>
+      <div class="ig span2"><label data-t="notes">Note</label><input id="eg-note"></div>
       <div class="ig admin-only span2"><label>★ Nota privata (admin)</label><input id="eg-nota-admin"></div>
     </div>
     <div style="display:flex;gap:12px">
@@ -1631,7 +1634,7 @@ const T={
     rsvp_link_title:'Link RSVP ospiti',copy_link:'Copia link',copy_kitchen:'Link cucina',copy_checkin:'Link check-in staff',
     add_guest:'Aggiungi Ospite',fname:'Nome',lname:'Cognome',table_n:'Tavolo N°',
     phone:'Telefono',hotel:'Hotel',transfer:'Transfer',rsvp_stat:'RSVP',menu:'Menu',
-    allergens:'Allergeni rapidi',intolerances:'Intolleranze / Note',
+    allergens:'Allergeni rapidi',intolerances:'Intolleranze',
     private_note:'★ Nota admin',add_btn:'+ Aggiungi',no_guests:'Nessun ospite aggiunto',
     rsvp_waiting:'In attesa',rsvp_yes:'Confermato',rsvp_no:'Assente',
     num_tables:'N° tavoli',seats_per_table:'Posti per tavolo',
@@ -1671,7 +1674,7 @@ const T={
     rsvp_link_title:'Lien RSVP invités',copy_link:'Copier le lien',copy_kitchen:'Lien cuisine',copy_checkin:'Lien check-in équipe',
     add_guest:'Ajouter un invité',fname:'Prénom',lname:'Nom',table_n:'Table N°',
     phone:'Téléphone',hotel:'Hôtel',transfer:'Transfert',rsvp_stat:'RSVP',menu:'Menu',
-    allergens:'Allergènes rapides',intolerances:'Intolérances / Notes',
+    allergens:'Allergènes rapides',intolerances:'Intolérances',
     private_note:'★ Note admin',add_btn:'+ Ajouter',no_guests:'Aucun invité ajouté',
     rsvp_waiting:'En attente',rsvp_yes:'Confirmé',rsvp_no:'Absent',
     num_tables:'N° de tables',seats_per_table:'Places par table',
@@ -1711,7 +1714,7 @@ const T={
     rsvp_link_title:'Guest RSVP link',copy_link:'Copy link',copy_kitchen:'Kitchen link',
     add_guest:'Add Guest',fname:'First name',lname:'Last name',table_n:'Table N°',
     phone:'Phone',hotel:'Hotel',transfer:'Transfer',rsvp_stat:'RSVP',menu:'Menu',
-    allergens:'Quick allergens',intolerances:'Intolerances / Notes',
+    allergens:'Quick allergens',intolerances:'Intolerances',
     private_note:'★ Admin note',add_btn:'+ Add',no_guests:'No guests added',
     rsvp_waiting:'Pending',rsvp_yes:'Confirmed',rsvp_no:'Absent',
     num_tables:'N° tables',seats_per_table:'Seats per table',
@@ -1744,7 +1747,7 @@ const T={
   }
 };
 
-const PICK_FR={'Marco':'Marc','Smith':'Martin','+44 333...':'+33 6 ...','e.g. gluten free...':'ex. sans gluten...','Only you can read this':'Vous seul(e) pouvez lire ceci','Search name, last name, table...':'Rechercher par prénom, nom, table...','e.g. Florist, Venue...':'ex. Fleuriste, Lieu...','e.g. Studio Smith':'ex. Studio Martin','phone / email':'tél. / e-mail','Additional notes...':'Notes supplémentaires...','e.g. Confirm florist':'ex. Confirmer le fleuriste','e.g. Church ceremony':'ex. Cérémonie à l\'église','Sofia':'Sophie','couple@email.com':'couple@email.com','e.g. Villa Borghese, Rome':'ex. Château de Versailles, Paris','your email':'votre e-mail','All RSVP':'Tous les RSVP','Confirmed':'Confirmés','Pending':'En attente','Absent':'Absents','All menus':'Tous les menus','Confirm attendance':'Je confirme ma présence',"I won't be able to attend":'Je ne pourrai pas être présent(e)','Send confirmation':'Envoyer la confirmation','Unassigned':'Non placés','guests':'invités','Last name':'Nom','First name':'Prénom','Allergens':'Allergènes','Notes':'Notes','Kitchen List':'Liste cuisine','Download PDF':'Télécharger le PDF','Couple table':'Table des mariés','Table ':'Table ','Invalid email or password.':'E-mail ou mot de passe incorrect.','This account is not a Wedding Planner account.':"Ce compte n'est pas un compte Wedding Planner.",'This is a Wedding Planner account: choose "Wedding Planner".':'Ceci est un compte Wedding Planner : choisissez « Wedding Planner ».','day':'jour','All tables':'Toutes les tables','No table':'Sans table','RSVP not matched to your guest list — review and merge if needed':'RSVP ne correspondant pas à la liste — à vérifier et fusionner si besoin','Mark as verified':'Marquer comme vérifié','Couple':'Mariés'};
+const PICK_FR={'Marco':'Marc','Smith':'Martin','+44 333...':'+33 6 ...','e.g. gluten free...':'ex. sans gluten...','Only you can read this':'Vous seul(e) pouvez lire ceci','Search name, last name, table...':'Rechercher par prénom, nom, table...','e.g. Florist, Venue...':'ex. Fleuriste, Lieu...','e.g. Studio Smith':'ex. Studio Martin','phone / email':'tél. / e-mail','Additional notes...':'Notes supplémentaires...','e.g. Confirm florist':'ex. Confirmer le fleuriste','e.g. Church ceremony':'ex. Cérémonie à l\'église','Sofia':'Sophie','couple@email.com':'couple@email.com','e.g. Villa Borghese, Rome':'ex. Château de Versailles, Paris','your email':'votre e-mail','All RSVP':'Tous les RSVP','Confirmed':'Confirmés','Pending':'En attente','Absent':'Absents','All menus':'Tous les menus','Confirm attendance':'Je confirme ma présence',"I won't be able to attend":'Je ne pourrai pas être présent(e)','Send confirmation':'Envoyer la confirmation','Unassigned':'Non placés','guests':'invités','Last name':'Nom','First name':'Prénom','Allergens':'Allergènes','Notes':'Notes','Intolerances':'Intolérances','Kitchen List':'Liste cuisine','Download PDF':'Télécharger le PDF','Couple table':'Table des mariés','Table ':'Table ','Invalid email or password.':'E-mail ou mot de passe incorrect.','This account is not a Wedding Planner account.':"Ce compte n'est pas un compte Wedding Planner.",'This is a Wedding Planner account: choose "Wedding Planner".':'Ceci est un compte Wedding Planner : choisissez « Wedding Planner ».','day':'jour','All tables':'Toutes les tables','No table':'Sans table','RSVP not matched to your guest list — review and merge if needed':'RSVP ne correspondant pas à la liste — à vérifier et fusionner si besoin','Mark as verified':'Marquer comme vérifié','Couple':'Mariés'};
 function pick(l,it,en){return l==='en'?en:l==='fr'?(PICK_FR[en]!==undefined?PICK_FR[en]:it):it;}
 function t(key){
   if(window._tipoEv){
@@ -2657,7 +2660,7 @@ function renderKitchen(gs,lang){
       <th>${pick(lang,'Nome','First name')}</th>
       <th>Menu</th>
       <th>${pick(lang,'Allergeni','Allergens')}</th>
-      <th>${pick(lang,'Note','Notes')}</th>
+      <th>${pick(lang,'Intolleranze','Intolerances')}</th>
     </tr></thead><tbody>${
       gs.sort((a,b)=>((typeof a.posto==='number')?a.posto:9999)-((typeof b.posto==='number')?b.posto:9999)||(a.cognome||'').localeCompare(b.cognome||''))
         .map((g,i)=>`<tr><td style="text-align:center;font-weight:600">${i+1}</td><td>${g.cognome}</td><td>${g.nome}</td>
@@ -3083,7 +3086,7 @@ function renderDayBar(){
   bar.innerHTML=h;
   if(LANG!=='it')applyI18nDom();
 }
-const GUEST_COPY=['nome','cognome','tel','email','hotel','transfer','menu','allergeni','intolleranze','notaAdmin'];
+const GUEST_COPY=['nome','cognome','tel','email','hotel','transfer','menu','allergeni','intolleranze','note','notaAdmin'];
 function guestCopy(g){const o={};GUEST_COPY.forEach(k=>{if(g[k]!==undefined&&g[k]!=='')o[k]=g[k];});o.rsvp='In attesa';return o;}
 window.addGiornata=async function(){
   if(!IS_ADMIN||!CW_ID)return;
@@ -3332,10 +3335,11 @@ window.addGuest=async function(){
     menu:document.getElementById('g-menu').value,
     allergeni:allergeni.join(', '),
     intolleranze:document.getElementById('g-intoll').value.trim(),
+    note:document.getElementById('g-note').value.trim(),
     notaAdmin:document.getElementById('g-nota-admin').value.trim()
   };
   await push(ref(db,`matrimoni/${CW_ID}/ospiti`),g);
-  ['g-nome','g-cognome','g-tavolo','g-tel','g-email','g-hotel','g-intoll','g-nota-admin'].forEach(id=>document.getElementById(id).value='');
+  ['g-nome','g-cognome','g-tavolo','g-tel','g-email','g-hotel','g-intoll','g-note','g-nota-admin'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('g-transfer').value='No';
   document.getElementById('g-menu').value='Normale';
   document.getElementById('g-rsvp').value='In attesa';
@@ -3423,7 +3427,7 @@ window.renderGuests=function(){
     if(g.allergeni)chips.push(`<span class="chip al" title="${esc(g.allergeni)}">${esc(g.allergeni.length>26?g.allergeni.slice(0,24)+'…':g.allergeni)}</span>`);
     if(g.transfer==='Sì')chips.push(`<span class="chip tr">Transfer</span>`);
     if(IS_ADMIN&&g.notaAdmin)chips.push(`<span class="chip ad" title="${esc(g.notaAdmin)}">★</span>`);
-    const notesCell=`<div class="g-notes">${chips.join('')}<span class="g-txt" title="${esc(g.intolleranze)}">${esc(g.intolleranze)}</span></div>`;
+    const notesCell=`<div class="g-notes">${chips.join('')}<span class="g-txt" title="${esc(g.intolleranze)}">${esc(g.intolleranze)}</span>${g.note?`<span class="g-txt g-note" title="${esc(g.note)}">${g.intolleranze?'· ':''}${esc(g.note)}</span>`:''}</div>`;
     tr.innerHTML=`
       <td contenteditable="true" onblur="updateGuest('${id}','cognome',this.textContent.trim())">${g.cognome||''}</td>
       <td contenteditable="true" onblur="updateGuest('${id}','nome',this.textContent.trim())">${g.nome||''}</td>
@@ -5384,19 +5388,19 @@ window.saveCheckinKey=async function(){
 };
 
 window.exportGuestsCSV=function(){
-  let rows=[['Cognome','Nome','Tavolo','RSVP','Transfer','Menu','Allergeni','Intolleranze','Tel','Email']];
-  Object.values(guests).forEach(function(g){rows.push([g.cognome||'',g.nome||'',window.tavoloLabel(g.tavolo),g.rsvp||'In attesa',g.transfer||'No',g.menu||'Normale',g.allergeni||'',g.intolleranze||'',g.hotel||'',g.tel||'',g.email||'']);});
+  let rows=[['Cognome','Nome','Tavolo','RSVP','Transfer','Menu','Allergeni','Intolleranze','Note','Hotel','Tel','Email']];
+  Object.values(guests).forEach(function(g){rows.push([g.cognome||'',g.nome||'',window.tavoloLabel(g.tavolo),g.rsvp||'In attesa',g.transfer||'No',g.menu||'Normale',g.allergeni||'',g.intolleranze||'',g.note||'',g.hotel||'',g.tel||'',g.email||'']);});
   const csv=rows.map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
   downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8;'}), 'ospiti.csv');
 };
 
 window.exportGuestsXLS=function(){
-  const headers=['Cognome','Nome','Tavolo','RSVP','Transfer','Menu','Allergeni','Intolleranze','Tel','Email','Nota Admin'];
+  const headers=['Cognome','Nome','Tavolo','RSVP','Transfer','Menu','Allergeni','Intolleranze','Note','Tel','Email','Hotel','Nota Admin'];
   const rows=Object.values(guests).sort(function(a,b){return (a.cognome||'').localeCompare(b.cognome||'');}).map(function(g){
     return {
       'Cognome':g.cognome||'','Nome':g.nome||'','Tavolo':window.tavoloLabel(g.tavolo),
       'RSVP':g.rsvp||'In attesa','Transfer':g.transfer||'No','Menu':g.menu||'Normale',
-      'Allergeni':g.allergeni||'','Intolleranze':g.intolleranze||'',
+      'Allergeni':g.allergeni||'','Intolleranze':g.intolleranze||'','Note':g.note||'',
       'Tel':g.tel||'','Email':g.email||'','Hotel':g.hotel||'','Nota Admin':g.notaAdmin||''
     };
   });
@@ -5427,7 +5431,7 @@ window.exportGuestsPDF=function(mode){
     body=sorted.map(table=>`
       <h3 style="margin-top:24px;border-bottom:2px solid #1a1a1a;padding-bottom:6px">${table==='Non assegnato'?'Non assegnato':tableLabel(table,'it')} (${byTable[table].length} ospiti)</h3>
       <table border="1" cellpadding="6" style="width:100%;border-collapse:collapse;font-size:12px">
-        <tr style="background:#f5f0e8"><th style="width:32px">#</th><th>Cognome</th><th>Nome</th><th>Menu</th><th>Allergeni</th><th>Note</th></tr>
+        <tr style="background:#f5f0e8"><th style="width:32px">#</th><th>Cognome</th><th>Nome</th><th>Menu</th><th>Allergeni</th><th>Intolleranze</th></tr>
         ${byTable[table].sort((a,b)=>so(a)-so(b)||(a.cognome||'').localeCompare(b.cognome||'')).map((g,i)=>`<tr><td style="text-align:center;font-weight:bold">${i+1}</td><td>${g.cognome}</td><td>${g.nome}</td><td>${g.menu||'Normale'}</td><td>${g.allergeni||'—'}</td><td>${g.intolleranze||'—'}</td></tr>`).join('')}
       </table>`).join('');
   }else{
@@ -5602,7 +5606,7 @@ window.openGuestEdit=function(id){
   document.getElementById('eg-transfer').value=g.transfer||'No';
   document.getElementById('eg-rsvp').value=g.rsvp||'In attesa';
   document.getElementById('eg-menu').value=g.menu||'Normale';
-  document.getElementById('eg-intoll').value=g.intolleranze||'';
+  document.getElementById('eg-intoll').value=g.intolleranze||'';document.getElementById('eg-note').value=g.note||'';
   document.getElementById('eg-nota-admin').value=g.notaAdmin||'';
   // Allergeni
   const allergeniList=(g.allergeni||'').split(',').map(a=>a.trim()).filter(Boolean);
@@ -5641,6 +5645,7 @@ window.saveGuestEdit=async function(){
     menu:document.getElementById('eg-menu').value,
     allergeni:allergeni.join(', '),
     intolleranze:document.getElementById('eg-intoll').value.trim(),
+    note:document.getElementById('eg-note').value.trim(),
     notaAdmin:document.getElementById('eg-nota-admin').value.trim()
   };
   await update(ref(db,`matrimoni/${CW_ID}/ospiti/${id}`),updates);
