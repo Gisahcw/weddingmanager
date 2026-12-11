@@ -1747,7 +1747,7 @@ const T={
   }
 };
 
-const PICK_FR={'Marco':'Marc','Smith':'Martin','+44 333...':'+33 6 ...','e.g. gluten free...':'ex. sans gluten...','Only you can read this':'Vous seul(e) pouvez lire ceci','Search name, last name, table...':'Rechercher par prénom, nom, table...','e.g. Florist, Venue...':'ex. Fleuriste, Lieu...','e.g. Studio Smith':'ex. Studio Martin','phone / email':'tél. / e-mail','Additional notes...':'Notes supplémentaires...','e.g. Confirm florist':'ex. Confirmer le fleuriste','e.g. Church ceremony':'ex. Cérémonie à l\'église','Sofia':'Sophie','couple@email.com':'couple@email.com','e.g. Villa Borghese, Rome':'ex. Château de Versailles, Paris','your email':'votre e-mail','All RSVP':'Tous les RSVP','Confirmed':'Confirmés','Pending':'En attente','Absent':'Absents','All menus':'Tous les menus','Confirm attendance':'Je confirme ma présence',"I won't be able to attend":'Je ne pourrai pas être présent(e)','Send confirmation':'Envoyer la confirmation','Unassigned':'Non placés','guests':'invités','Last name':'Nom','First name':'Prénom','Allergens':'Allergènes','Notes':'Notes','Intolerances':'Intolérances','Kitchen List':'Liste cuisine','Download PDF':'Télécharger le PDF','Couple table':'Table des mariés','Table ':'Table ','Invalid email or password.':'E-mail ou mot de passe incorrect.','This account is not a Wedding Planner account.':"Ce compte n'est pas un compte Wedding Planner.",'This is a Wedding Planner account: choose "Wedding Planner".':'Ceci est un compte Wedding Planner : choisissez « Wedding Planner ».','day':'jour','All tables':'Toutes les tables','No table':'Sans table','RSVP not matched to your guest list — review and merge if needed':'RSVP ne correspondant pas à la liste — à vérifier et fusionner si besoin','Mark as verified':'Marquer comme vérifié','Couple':'Mariés'};
+const PICK_FR={'Marco':'Marc','Smith':'Martin','+44 333...':'+33 6 ...','e.g. gluten free...':'ex. sans gluten...','Only you can read this':'Vous seul(e) pouvez lire ceci','Search name, last name, table...':'Rechercher par prénom, nom, table...','e.g. Florist, Venue...':'ex. Fleuriste, Lieu...','e.g. Studio Smith':'ex. Studio Martin','phone / email':'tél. / e-mail','Additional notes...':'Notes supplémentaires...','e.g. Confirm florist':'ex. Confirmer le fleuriste','e.g. Church ceremony':'ex. Cérémonie à l\'église','Sofia':'Sophie','couple@email.com':'couple@email.com','e.g. Villa Borghese, Rome':'ex. Château de Versailles, Paris','your email':'votre e-mail','All RSVP':'Tous les RSVP','Confirmed':'Confirmés','Pending':'En attente','Absent':'Absents','All menus':'Tous les menus','Confirm attendance':'Je confirme ma présence',"I won't be able to attend":'Je ne pourrai pas être présent(e)','Send confirmation':'Envoyer la confirmation','Unassigned':'Non placés','guests':'invités','Last name':'Nom','First name':'Prénom','Allergens':'Allergènes','Notes':'Notes','Allergens / Intolerances':'Allergènes / Intolérances','Kitchen List':'Liste cuisine','Download PDF':'Télécharger le PDF','Couple table':'Table des mariés','Table ':'Table ','Invalid email or password.':'E-mail ou mot de passe incorrect.','This account is not a Wedding Planner account.':"Ce compte n'est pas un compte Wedding Planner.",'This is a Wedding Planner account: choose "Wedding Planner".':'Ceci est un compte Wedding Planner : choisissez « Wedding Planner ».','day':'jour','All tables':'Toutes les tables','No table':'Sans table','RSVP not matched to your guest list — review and merge if needed':'RSVP ne correspondant pas à la liste — à vérifier et fusionner si besoin','Mark as verified':'Marquer comme vérifié','Couple':'Mariés'};
 function pick(l,it,en){return l==='en'?en:l==='fr'?(PICK_FR[en]!==undefined?PICK_FR[en]:it):it;}
 function t(key){
   if(window._tipoEv){
@@ -2659,14 +2659,12 @@ function renderKitchen(gs,lang){
       <th>${pick(lang,'Cognome','Last name')}</th>
       <th>${pick(lang,'Nome','First name')}</th>
       <th>Menu</th>
-      <th>${pick(lang,'Allergeni','Allergens')}</th>
-      <th>${pick(lang,'Intolleranze','Intolerances')}</th>
+      <th>${pick(lang,'Allergeni / Intolleranze','Allergens / Intolerances')}</th>
     </tr></thead><tbody>${
       gs.sort((a,b)=>((typeof a.posto==='number')?a.posto:9999)-((typeof b.posto==='number')?b.posto:9999)||(a.cognome||'').localeCompare(b.cognome||''))
         .map((g,i)=>`<tr><td style="text-align:center;font-weight:600">${i+1}</td><td>${g.cognome}</td><td>${g.nome}</td>
         <td><span class="badge ${menuBadge(g.menu)}">${g.menu||'Normale'}</span></td>
-        <td style="font-size:15px">${g.allergeni||'—'}</td>
-        <td style="font-size:15px">${g.intolleranze||'—'}</td></tr>`).join('')
+        <td style="font-size:15px">${[g.allergeni,g.intolleranze].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')
     }</tbody></table>`;
     bodyEl.appendChild(sec);
   });
@@ -2705,6 +2703,7 @@ function tableSortKey(t){
 function tableLabel(t,lang){
   if(t==='sposi')return pick(lang,'Tavolo Sposi','Couple table');
   if(isCustomTable(t))return window.customTableNames[t]||(t==='staff'?'Staff':t);
+  if(!/^\d+$/.test(String(t).trim()))return String(t);
   return (pick(lang,'Tavolo ','Table '))+t;
 }
 // Etichetta leggibile del tavolo per export/liste (numero o nome, mai l'id interno)
@@ -2827,10 +2826,10 @@ window.exportKitchenPDF=async function(){
   const neonati=confirmed.filter(g=>(g.menu||'')==='Neonato').length;
   const porzioni=tot-neonati;
   const L=lang==='fr'
-    ?{title:'Liste cuisine',table:'Table',guests:'invités',ln:'Nom',fn:'Prénom',menu:'Menu',al:'Allergènes',no:'Notes',total:'Total',portions:'portions',babies:'nourrissons, sans portion'}
+    ?{title:'Liste cuisine',table:'Table',guests:'invités',ln:'Nom',fn:'Prénom',menu:'Menu',al:'Allergènes / Intolérances',no:'',total:'Total',portions:'portions',babies:'nourrissons, sans portion'}
     :lang==='en'
-    ?{title:'Kitchen List',table:'Table',guests:'guests',ln:'Last name',fn:'First name',menu:'Menu',al:'Allergens',no:'Notes',total:'Total',portions:'portions',babies:'babies, no portion'}
-    :{title:'Lista Cucina',table:'Tavolo',guests:'ospiti',ln:'Cognome',fn:'Nome',menu:'Menu',al:'Allergeni',no:'Note',total:'Totale',portions:'porzioni',babies:'neonati, no porzione'};
+    ?{title:'Kitchen List',table:'Table',guests:'guests',ln:'Last name',fn:'First name',menu:'Menu',al:'Allergens / Intolerances',no:'',total:'Total',portions:'portions',babies:'babies, no portion'}
+    :{title:'Lista Cucina',table:'Tavolo',guests:'ospiti',ln:'Cognome',fn:'Nome',menu:'Menu',al:'Allergeni / Intolleranze',no:'',total:'Totale',portions:'porzioni',babies:'neonati, no porzione'};
   const cell=(n,label)=>`<div style="border:1px solid #ddd;border-radius:4px;padding:8px 10px;text-align:center;min-width:64px;background:#fff"><div style="font-size:20px;font-weight:bold;color:#1a1a1a">${n}</div><div style="font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#888;margin-top:2px">${label}</div></div>`;
   const T=lang==='fr'?{menu:'Menu',allerg:'Allergies / Intolérances',tables:'Tables'}:lang==='en'?{menu:'Menu',allerg:'Allergies / Intolerances',tables:'Tables'}:{menu:'Menu',allerg:'Allergie / Intolleranze',tables:'Tavoli'};
   const secT=(txt)=>`<div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#b08d57;font-weight:bold;margin:14px 0 6px">${txt}</div>`;
@@ -2855,8 +2854,8 @@ window.exportKitchenPDF=async function(){
   const body=sorted.map(table=>`
     <h2 style="font-family:serif;border-bottom:2px solid #1a1a1a;padding-bottom:6px;margin-top:22px">${tableLabel(table,lang)} <span style="font-weight:400;color:#888;font-size:14px">(${byTable[table].length} ${L.guests})</span></h2>
     <table style="width:100%;border-collapse:collapse;font-size:12px">
-      <tr style="background:#f5f0e8"><th style="width:30px;border:1px solid #ccc;padding:5px">#</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.ln}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.fn}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.menu}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.al}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.no}</th></tr>
-      ${byTable[table].sort((a,b)=>so(a)-so(b)||(a.cognome||'').localeCompare(b.cognome||'')).map((g,i)=>`<tr><td style="text-align:center;font-weight:bold;border:1px solid #ccc;padding:5px">${i+1}</td><td style="border:1px solid #ccc;padding:5px">${g.cognome||''}</td><td style="border:1px solid #ccc;padding:5px">${g.nome||''}</td><td style="border:1px solid #ccc;padding:5px">${g.menu||'Normale'}</td><td style="border:1px solid #ccc;padding:5px">${g.allergeni||'—'}</td><td style="border:1px solid #ccc;padding:5px">${g.intolleranze||'—'}</td></tr>`).join('')}
+      <tr style="background:#f5f0e8"><th style="width:30px;border:1px solid #ccc;padding:5px">#</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.ln}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.fn}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.menu}</th><th style="border:1px solid #ccc;padding:5px;text-align:left">${L.al}</th></tr>
+      ${byTable[table].sort((a,b)=>so(a)-so(b)||(a.cognome||'').localeCompare(b.cognome||'')).map((g,i)=>`<tr><td style="text-align:center;font-weight:bold;border:1px solid #ccc;padding:5px">${i+1}</td><td style="border:1px solid #ccc;padding:5px">${g.cognome||''}</td><td style="border:1px solid #ccc;padding:5px">${g.nome||''}</td><td style="border:1px solid #ccc;padding:5px">${g.menu||'Normale'}</td><td style="border:1px solid #ccc;padding:5px">${[g.allergeni,g.intolleranze].filter(Boolean).join(' · ')||'—'}</td></tr>`).join('')}
     </table>`).join('');
   const win=window.open('','_blank');
   win.document.write(`<html><head><title>${L.title} — ${wName(w,null)}</title></head>
@@ -5431,8 +5430,8 @@ window.exportGuestsPDF=function(mode){
     body=sorted.map(table=>`
       <h3 style="margin-top:24px;border-bottom:2px solid #1a1a1a;padding-bottom:6px">${table==='Non assegnato'?'Non assegnato':tableLabel(table,'it')} (${byTable[table].length} ospiti)</h3>
       <table border="1" cellpadding="6" style="width:100%;border-collapse:collapse;font-size:12px">
-        <tr style="background:#f5f0e8"><th style="width:32px">#</th><th>Cognome</th><th>Nome</th><th>Menu</th><th>Allergeni</th><th>Intolleranze</th></tr>
-        ${byTable[table].sort((a,b)=>so(a)-so(b)||(a.cognome||'').localeCompare(b.cognome||'')).map((g,i)=>`<tr><td style="text-align:center;font-weight:bold">${i+1}</td><td>${g.cognome}</td><td>${g.nome}</td><td>${g.menu||'Normale'}</td><td>${g.allergeni||'—'}</td><td>${g.intolleranze||'—'}</td></tr>`).join('')}
+        <tr style="background:#f5f0e8"><th style="width:32px">#</th><th>Cognome</th><th>Nome</th><th>Menu</th><th>Allergeni / Intolleranze</th><th>Note</th></tr>
+        ${byTable[table].sort((a,b)=>so(a)-so(b)||(a.cognome||'').localeCompare(b.cognome||'')).map((g,i)=>`<tr><td style="text-align:center;font-weight:bold">${i+1}</td><td>${g.cognome}</td><td>${g.nome}</td><td>${g.menu||'Normale'}</td><td>${[g.allergeni,g.intolleranze].filter(Boolean).join(' · ')||'—'}</td><td>${(g.note||'—').replace(/</g,'&lt;')}</td></tr>`).join('')}
       </table>`).join('');
   }else{
     const sorted=Object.values(guests).sort((a,b)=>a.cognome.localeCompare(b.cognome));
