@@ -969,7 +969,7 @@ input,select,textarea{font-size:16px}
 
       <!-- OSPITI -->
       <div id="view-ospiti" class="view-panel fade-in" style="display:none">
-        <div class="g-tabs" id="g-tabs"><button class="on" data-gt="lista" onclick="gTab('lista')">Lista invitati</button><button data-gt="pern" onclick="gTab('pern')">Lista pernottamenti</button></div>
+        <div class="g-tabs" id="g-tabs"><button class="on" data-gt="lista" onclick="gTab('lista')">Lista invitati</button><button data-gt="pern" onclick="gTab('pern')">Lista pernottamenti</button><button data-gt="trans" onclick="gTab('trans')">Lista transfer</button></div>
         <datalist id="hotel-list"></datalist><datalist id="nucleo-list"></datalist>
         <div id="gt-lista">
         <div class="stats-bar wide" id="ospiti-stats"></div>
@@ -1009,6 +1009,7 @@ input,select,textarea{font-size:16px}
                 <div class="ig"><label>Check-out</label><input type="date" id="g-checkout"></div>
                 <div class="ig"><label>Camera</label><input id="g-camera" placeholder="es. 204 / Doppia"></div>
                 <div class="ig"><label>Nucleo / famiglia</label><input id="g-nucleo" placeholder="es. Famiglia Rossi" list="nucleo-list" autocomplete="off"></div>
+                <div class="ig"><label>Pick-up transfer</label><select id="g-pickup"><option value="">— automatico (da hotel) —</option></select></div>
                 <div class="ig"><label data-t="transfer">Transfer</label>
                   <select id="g-transfer"><option value="No">No</option><option value="Sì">Sì</option></select></div>
                 <div class="ig span-all">
@@ -1093,6 +1094,13 @@ input,select,textarea{font-size:16px}
           <div id="pern-export" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px"><span style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gray)">Esporta questa scheda</span><button class="btn-sm" onclick="exportPernPDF()">Stampa / PDF</button><button class="btn-sm" onclick="exportPernXLS()">Esporta Excel</button><button class="btn-sm" onclick="exportPernCSV()">Esporta CSV</button></div>
           <div id="pern-list"></div>
           <div id="pern-occ"></div>
+        </div>
+        <div id="gt-trans" style="display:none">
+          <div id="trans-summary" style="margin:0 0 14px"></div>
+          <div class="form-card" style="margin-bottom:16px"><h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Punti di pick-up</h4><div id="pickup-box"></div></div>
+          <div class="form-card" style="margin-bottom:16px"><h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Hotel → pick-up</h4><div id="hp-box"></div></div>
+          <div id="trans-export" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px"><span style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gray)">Esporta questa scheda</span><button class="btn-sm" onclick="exportTransPDF()">Stampa / PDF</button><button class="btn-sm" onclick="exportTransXLS()">Esporta Excel</button><button class="btn-sm" onclick="exportTransCSV()">Esporta CSV</button></div>
+          <div id="trans-list"></div>
         </div>
       </div>
 
@@ -1497,6 +1505,7 @@ input,select,textarea{font-size:16px}
       <div class="ig"><label>Check-out</label><input type="date" id="eg-checkout"></div>
       <div class="ig"><label>Camera</label><input id="eg-camera"></div>
       <div class="ig"><label>Nucleo / famiglia</label><input id="eg-nucleo" list="nucleo-list" autocomplete="off"></div>
+      <div class="ig"><label>Pick-up transfer</label><select id="eg-pickup"><option value="">— automatico (da hotel) —</option></select></div>
       <div class="ig"><label data-t="transfer">Transfer</label>
         <select id="eg-transfer"><option value="No">No</option><option value="Sì">Sì</option></select></div>
       <div class="ig"><label data-t="rsvp_stat">RSVP</label>
@@ -1662,7 +1671,7 @@ const ADMIN_UID="VcwNeVwESsOdR2Y2e0EGYOaiQO53";
 
 // ── STATE ──
 let CU=null,CW_ID=null,CW_DATA=null,IS_ADMIN=false;
-let numeriRif={},logistica={},agenda={},hotels={};
+let numeriRif={},logistica={},agenda={},hotels={},pickups={},hotelPickup={};
 let guests={},budget={},vendors={},checklist={},timeline={},timelineB={},seatingCfg={tables:10,capacity:10};
 let LS=[],BL=[],VL=[],CL=[],TL=[];
 let moodboard={};
@@ -1805,6 +1814,14 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Lista transfer":"Transfer list",
+"Punti di pick-up":"Pick-up points",
+"Hotel → pick-up":"Hotel → pick-up",
+"+ Aggiungi pick-up":"+ Add pick-up",
+"Pick-up transfer":"Transfer pick-up",
+"— automatico (da hotel) —":"— automatic (from hotel) —",
+"Copia i numeri di telefono":"Copy phone numbers",
+"Senza pick-up":"No pick-up",
 "Lista invitati":"Guest list",
 "Lista pernottamenti":"Accommodation list",
 "Hotel del matrimonio":"Wedding hotels",
@@ -2001,6 +2018,14 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Lista transfer":"Liste des transferts",
+"Punti di pick-up":"Points de prise en charge",
+"Hotel → pick-up":"Hôtel → prise en charge",
+"+ Aggiungi pick-up":"+ Ajouter un point",
+"Pick-up transfer":"Prise en charge (transfert)",
+"— automatico (da hotel) —":"— automatique (selon l'hôtel) —",
+"Copia i numeri di telefono":"Copier les numéros",
+"Senza pick-up":"Sans prise en charge",
 "Lista invitati":"Liste des invités",
 "Lista pernottamenti":"Liste d'hébergement",
 "Hotel del matrimonio":"Hôtels du mariage",
@@ -3158,7 +3183,7 @@ function renderDayBar(){
   bar.innerHTML=h;
   if(LANG!=='it')applyI18nDom();
 }
-const GUEST_COPY=['nome','cognome','tel','email','hotel','transfer','menu','allergeni','intolleranze','note','notaAdmin','checkin','checkout','camera','nucleo'];
+const GUEST_COPY=['nome','cognome','tel','email','hotel','transfer','menu','allergeni','intolleranze','note','notaAdmin','checkin','checkout','camera','nucleo','pickup'];
 function guestCopy(g){const o={};GUEST_COPY.forEach(k=>{if(g[k]!==undefined&&g[k]!=='')o[k]=g[k];});o.rsvp='In attesa';return o;}
 window.addGiornata=async function(){
   if(!IS_ADMIN||!CW_ID)return;
@@ -3238,7 +3263,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  numeriRif={};logistica={};agenda={};hotels={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3282,7 +3307,9 @@ function loadWedding(wid,w){
   const L9=onValue(ref(db,`matrimoni/${wid}/logistica`),(s)=>{logistica=s.exists()?s.val():{};renderLogistica();});
   const L10=onValue(ref(db,`matrimoni/${agRoot()}/agenda`),(s)=>{agenda=s.exists()?s.val():{};renderAgenda();});
   const L11=onValue(ref(db,`matrimoni/${wid}/hotels`),(s)=>{hotels=s.exists()?s.val():{};renderPern();});
-  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11];
+  const L12=onValue(ref(db,`matrimoni/${wid}/pickups`),(s)=>{pickups=s.exists()?s.val():{};renderTrans();});
+  const L13=onValue(ref(db,`matrimoni/${wid}/hotelPickup`),(s)=>{hotelPickup=s.exists()?s.val():{};renderTrans();});
+  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13];
   showView('dashboard');
 }
 
@@ -3402,7 +3429,7 @@ window.addGuest=async function(){
     tavolo:window.normalizeTable(document.getElementById('g-tavolo').value),
     tel:document.getElementById('g-tel').value.trim(),
     email:document.getElementById('g-email').value.trim(),
-    hotel:document.getElementById('g-hotel').value.trim(),checkin:document.getElementById('g-checkin').value,checkout:document.getElementById('g-checkout').value,camera:document.getElementById('g-camera').value.trim(),nucleo:document.getElementById('g-nucleo').value.trim(),
+    hotel:document.getElementById('g-hotel').value.trim(),checkin:document.getElementById('g-checkin').value,checkout:document.getElementById('g-checkout').value,camera:document.getElementById('g-camera').value.trim(),nucleo:document.getElementById('g-nucleo').value.trim(),pickup:document.getElementById('g-pickup').value,
     transfer:document.getElementById('g-transfer').value,
     rsvp:document.getElementById('g-rsvp').value,
     menu:document.getElementById('g-menu').value,
@@ -3412,7 +3439,7 @@ window.addGuest=async function(){
     notaAdmin:document.getElementById('g-nota-admin').value.trim()
   };
   await push(ref(db,`matrimoni/${CW_ID}/ospiti`),g);
-  ['g-nome','g-cognome','g-tavolo','g-tel','g-email','g-hotel','g-checkin','g-checkout','g-camera','g-nucleo','g-intoll','g-note','g-nota-admin'].forEach(id=>document.getElementById(id).value='');
+  ['g-nome','g-cognome','g-tavolo','g-tel','g-email','g-hotel','g-checkin','g-checkout','g-camera','g-nucleo','g-pickup','g-intoll','g-note','g-nota-admin'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('g-transfer').value='No';
   document.getElementById('g-menu').value='Normale';
   document.getElementById('g-rsvp').value='In attesa';
@@ -3431,7 +3458,7 @@ window.clearRsvpFlag=async function(id){await set(ref(db,`matrimoni/${CW_ID}/osp
 window.updateGuest=async function(id,field,value){await set(ref(db,`matrimoni/${CW_ID}/ospiti/${id}/${field}`),value);};
 
 window.renderGuests=function(){
-  try{renderPern();}catch(e){}
+  try{renderPern();renderTrans();}catch(e){}
   const q=(document.getElementById('g-search').value||'').toLowerCase();
   const fRsvp=document.getElementById('g-filter-rsvp').value;
   const fMenu=document.getElementById('g-filter-menu').value;
@@ -4682,8 +4709,10 @@ window.agDel=async function(id){if(!confirm('Eliminare questo appuntamento?'))re
 window.gTab=function(t){
   document.getElementById('gt-lista').style.display=t==='lista'?'':'none';
   document.getElementById('gt-pern').style.display=t==='pern'?'':'none';
+  document.getElementById('gt-trans').style.display=t==='trans'?'':'none';
   document.querySelectorAll('#g-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.gt===t));
   if(t==='pern')renderPern();
+  if(t==='trans')renderTrans();
 };
 const dNights=(a,b)=>{if(!a||!b)return null;const n=Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/86400000);return n>0?n:null;};
 const dFmt=d=>{if(!d)return '';const x=new Date(d+'T00:00'),m=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];return `${x.getDate()} ${m[x.getMonth()]} ${x.getFullYear()}`;};
@@ -4759,6 +4788,66 @@ window.exportPernPDF=function(){
   const w=window.open('','_blank');if(!w)return;
   w.document.write(`<html><head><meta charset="utf-8"><title>${vEsc(couple)} — Pernottamenti</title><style>body{font-family:Georgia,serif;margin:26px;color:#1a1a1a}h1{font-size:22px;margin:0}h2{font-size:12px;color:#b08d57;letter-spacing:2px;text-transform:uppercase;font-weight:400;margin:2px 0 8px}h3{font-size:16px;border-bottom:2px solid #1a1a1a;padding-bottom:3px;margin:18px 0 0}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777;padding:5px 6px;border-bottom:1px solid #999}td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}tr{page-break-inside:avoid}</style></head><body><h1>${vEsc(couple)}</h1><h2>Lista pernottamenti</h2>
   ${hs.map(h=>`<h3>${vEsc(h||'Senza hotel')}</h3><table><thead><tr><th>Nucleo / Ospite</th><th>Pers.</th><th>Telefono</th><th>Check-in</th><th>Check-out</th><th>Notti</th><th>Camera</th></tr></thead><tbody>${rows.filter(r=>r.Hotel===h).map(r=>`<tr><td><b>${vEsc(r['Nucleo / Ospite'])}</b>${r.Persone>1?`<br><span style="color:#777">${vEsc(r.Ospiti)}</span>`:''}</td><td>${r.Persone}</td><td>${vEsc(r.Telefono)}</td><td>${vEsc(dFmt(r['Check-in']))}</td><td>${vEsc(dFmt(r['Check-out']))}</td><td>${r.Notti}</td><td>${vEsc(r.Camera)}</td></tr>`).join('')}</tbody></table>`).join('')}
+  <script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
+  w.document.close();
+};
+
+// ── LISTA TRANSFER: pick-up, hotel → pick-up, capienza ──
+const hkey=n=>encodeURIComponent(n).replace(/\./g,'%2E');
+function effPickup(g){if(g.pickup&&pickups[g.pickup])return g.pickup;const h=(g.hotel||'').trim();return h&&hotelPickup[hkey(h)]&&pickups[hotelPickup[hkey(h)]]?hotelPickup[hkey(h)]:'';}
+function transUnits(){
+  const map={};
+  Object.entries(guests).forEach(([id,g])=>{
+    if(g.transfer!=='Sì'||g.rsvp==='Assente')return;
+    const p=effPickup(g),h=(g.hotel||'').trim()||'—',nu=(g.nucleo||'').trim();
+    const k=p+'||'+h+'||'+(nu?'n:'+nu.toLowerCase():'g:'+id);
+    (map[k]=map[k]||{pickup:p,hotel:h,nucleo:nu,members:[]}).members.push([id,g]);
+  });
+  return Object.values(map).map(u=>{u.n=u.members.length;u.tel=(u.members.find(m=>m[1].tel)||[0,{}])[1].tel||'';u.names=u.members.map(m=>((m[1].nome||'')+' '+(m[1].cognome||'')).trim()).join(', ');u.nome=u.nucleo||u.names;return u;});
+}
+function renderTrans(){
+  const box=document.getElementById('pickup-box');if(!box)return;
+  const opts=Object.entries(pickups||{}).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||''));
+  ['g-pickup','eg-pickup'].forEach(i=>{const el=document.getElementById(i);if(!el)return;const cur=el.value;el.innerHTML='<option value="">— automatico (da hotel) —</option>'+opts.map(([id,p])=>`<option value="${id}">${vEsc(p.nome)}</option>`).join('');el.value=cur;});
+  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;box-sizing:border-box';
+  const U=transUnits();
+  const cnt={};U.forEach(u=>cnt[u.pickup]=(cnt[u.pickup]||0)+u.n);
+  box.innerHTML=opts.map(([id,p])=>`<div style="display:flex;gap:8px;align-items:center;margin:0 0 8px;flex-wrap:wrap"><input value="${vEsc(p.nome)}" onchange="pickupSet('${id}','nome',this.value)" style="${inp};width:190px"><input value="${vEsc(p.indirizzo||'')}" placeholder="Indirizzo" onchange="pickupSet('${id}','indirizzo',this.value)" style="${inp};flex:1;min-width:180px">${p.indirizzo?`<a href="${mapsQ(p.indirizzo)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a>`:''}<label style="font-size:13px;color:var(--gray)">Posti <input type="number" min="0" value="${vEsc(p.posti||'')}" onchange="pickupSet('${id}','posti',this.value)" style="${inp};width:80px"></label><label style="font-size:13px;color:var(--gray)">Andata <input type="time" value="${vEsc(p.andata||'')}" onchange="pickupSet('${id}','andata',this.value)" style="${inp}"></label><label style="font-size:13px;color:var(--gray)">Rientro <input type="time" value="${vEsc(p.rientro||'')}" onchange="pickupSet('${id}','rientro',this.value)" style="${inp}"></label><button class="btn-icon" onclick="pickupDel('${id}')">✕</button></div>`).join('')+`<button class="btn-sm" onclick="pickupAdd()">+ Aggiungi pick-up</button>`;
+  // hotel -> pickup
+  const hn=new Set(Object.values(hotels||{}).map(h=>h.nome).filter(Boolean));
+  Object.values(guests).forEach(g=>{if(g.transfer==='Sì'&&g.rsvp!=='Assente'&&(g.hotel||'').trim())hn.add(g.hotel.trim());});
+  const hc={};Object.values(guests).forEach(g=>{if(g.transfer==='Sì'&&g.rsvp!=='Assente'){const h=(g.hotel||'').trim();if(h)hc[h]=(hc[h]||0)+1;}});
+  const hb=document.getElementById('hp-box');
+  hb.innerHTML=hn.size?`<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;font-size:13px;letter-spacing:1.8px;color:var(--gray);padding:6px 0">HOTEL</th><th style="text-align:center;font-size:13px;letter-spacing:1.8px;color:var(--gray)">OSPITI CON TRANSFER</th><th style="text-align:left;font-size:13px;letter-spacing:1.8px;color:var(--gray)">PICK-UP</th></tr></thead><tbody>${[...hn].sort().map(h=>`<tr><td style="padding:6px 0">${vEsc(h)}</td><td style="text-align:center">${hc[h]||0}</td><td><select onchange="hotelPickupSet('${vEsc(h).replace(/'/g,"\\'")}',this.value)" style="${inp}"><option value="">— da assegnare —</option>${opts.map(([id,p])=>`<option value="${id}"${hotelPickup[hkey(h)]===id?' selected':''}>${vEsc(p.nome)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`:'<span style="color:var(--gray);font-size:15px">Nessun hotel con ospiti in transfer.</span>';
+  // summary
+  const tot=U.reduce((a,u)=>a+u.n,0),senza=cnt['']||0;
+  document.getElementById('trans-summary').innerHTML=tot?`<span style="font-size:15px;color:var(--gray)">${tot} ospiti in transfer · ${opts.length} pick-up · <b style="color:var(--orange)">${senza}</b> senza pick-up</span>`:'<span style="font-size:15px;color:var(--gray)">Nessun ospite con transfer (spunta "Transfer: Sì" nella scheda ospite)</span>';
+  // list by pickup
+  const keys=[...opts.map(o=>o[0]),...(cnt['']?['']:[])];
+  document.getElementById('trans-list').innerHTML=keys.map(id=>{
+    const p=id?pickups[id]:null,us=U.filter(u=>u.pickup===id).sort((a,b)=>a.hotel.localeCompare(b.hotel)||a.nome.localeCompare(b.nome));
+    const n=cnt[id]||0,posti=p&&p.posti?parseInt(p.posti,10):0,diff=posti?posti-n:null;
+    const tels=us.map(u=>u.tel).filter(Boolean).join(', ');
+    return `<div style="margin-bottom:26px"><h3 style="font-family:'Bodoni Moda',serif;font-size:21px;font-weight:400;border-bottom:2px solid var(--black);padding-bottom:6px;margin-bottom:0">${p?vEsc(p.nome):'Senza pick-up'} <span style="font-size:15px;color:var(--gray)">(${n} ${n===1?'persona':'persone'}${posti?` su ${posti} posti`:''})</span>${p&&p.indirizzo?` <a href="${mapsQ(p.indirizzo)}" target="_blank" rel="noopener" style="font-size:14px;font-family:'Inter',sans-serif">📍 Maps</a>`:''}${diff!==null?` <span style="font-size:14px;font-family:'Inter',sans-serif;color:${diff<0?'var(--red)':'var(--green)'}">${diff<0?`mancano ${-diff} posti`:`${diff} posti liberi`}</span>`:''}${p&&(p.andata||p.rientro)?` <span style="font-size:14px;font-family:'Inter',sans-serif;color:var(--gray)">${p.andata?'andata '+vEsc(p.andata):''}${p.andata&&p.rientro?' · ':''}${p.rientro?'rientro '+vEsc(p.rientro):''}</span>`:''}</h3>
+    ${us.length?`<div class="tw"><table><thead><tr><th>Nucleo / Ospite</th><th style="text-align:center">Persone</th><th>Hotel</th><th>Telefono</th></tr></thead><tbody>${us.map(u=>`<tr><td><b>${vEsc(u.nome)}</b>${(u.n>1||u.nucleo)?`<div class="b-sub">${vEsc(u.names)}</div>`:''}</td><td style="text-align:center">${u.n}</td><td>${vEsc(u.hotel==='—'?'—':u.hotel)}</td><td style="font-size:15px">${vEsc(u.tel||'—')}</td></tr>`).join('')}</tbody></table></div>${tels?`<button class="btn-sm" style="margin-top:8px" onclick="copyTels('${id}')">Copia i numeri di telefono</button>`:''}`:'<p style="color:var(--gray);font-size:15px;margin:8px 0">Nessuno assegnato.</p>'}</div>`;}).join('');
+  if(LANG!=='it')applyI18nDom();
+}
+window.copyTels=function(pid){const t=transUnits().filter(u=>u.pickup===pid).map(u=>u.tel).filter(Boolean).join('\n');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Numeri copiati'),()=>prompt('Copia i numeri:',t));};
+window.pickupAdd=async function(){await push(ref(db,`matrimoni/${CW_ID}/pickups`),{nome:'Nuovo pick-up',indirizzo:'',posti:'',andata:'',rientro:''});};
+window.pickupSet=async function(id,f,v){await set(ref(db,`matrimoni/${CW_ID}/pickups/${id}/${f}`),String(v).trim());};
+window.pickupDel=async function(id){if(!confirm('Eliminare questo pick-up? Gli hotel collegati resteranno da assegnare.'))return;await remove(ref(db,`matrimoni/${CW_ID}/pickups/${id}`));};
+window.hotelPickupSet=async function(h,pid){const p=`matrimoni/${CW_ID}/hotelPickup/${hkey(h)}`;if(pid)await set(ref(db,p),pid);else await remove(ref(db,p));};
+function transRows(){return transUnits().sort((a,b)=>((pickups[a.pickup]||{}).nome||'~').localeCompare((pickups[b.pickup]||{}).nome||'~')||a.hotel.localeCompare(b.hotel)).map(u=>({'Pick-up':(pickups[u.pickup]||{}).nome||'Senza pick-up','Andata':(pickups[u.pickup]||{}).andata||'','Rientro':(pickups[u.pickup]||{}).rientro||'','Hotel':u.hotel==='—'?'':u.hotel,'Nucleo / Ospite':u.nome,'Ospiti':u.names,'Persone':u.n,'Telefono':u.tel}));}
+const TH=['Pick-up','Andata','Rientro','Hotel','Nucleo / Ospite','Ospiti','Persone','Telefono'];
+window.exportTransCSV=function(){const rows=[TH].concat(transRows().map(r=>TH.map(h=>r[h])));downloadBlob(new Blob([rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv;charset=utf-8;'}),'transfer.csv');};
+window.exportTransXLS=function(){const ws=XLSX.utils.json_to_sheet(transRows(),{header:TH});const r=XLSX.utils.decode_range(ws['!ref']);for(let c=r.s.c;c<=r.e.c;c++){const cell=ws[XLSX.utils.encode_cell({r:0,c})];if(cell)cell.s={font:{bold:true}};}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Transfer');XLSX.writeFile(wb,'transfer.xlsx');};
+window.exportTransPDF=function(){
+  const rows=transRows(),couple=wName(CW_DATA,null),ps=[...new Set(rows.map(r=>r['Pick-up']))];
+  const hc={};rows.forEach(r=>{if(r.Hotel)hc[r.Hotel]=(hc[r.Hotel]||0)+r.Persone;});
+  const w=window.open('','_blank');if(!w)return;
+  w.document.write(`<html><head><meta charset="utf-8"><title>${vEsc(couple)} — Transfer</title><style>body{font-family:Georgia,serif;margin:26px;color:#1a1a1a}h1{font-size:22px;margin:0}h2{font-size:12px;color:#b08d57;letter-spacing:2px;text-transform:uppercase;font-weight:400;margin:2px 0 8px}h3{font-size:16px;border-bottom:2px solid #1a1a1a;padding-bottom:3px;margin:18px 0 0}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777;padding:5px 6px;border-bottom:1px solid #999}td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}tr{page-break-inside:avoid}</style></head><body><h1>${vEsc(couple)}</h1><h2>Lista transfer</h2>
+  <h3>Hotel e persone da trasportare</h3><table><thead><tr><th>Hotel</th><th>Persone</th></tr></thead><tbody>${Object.keys(hc).sort().map(h=>`<tr><td>${vEsc(h)}</td><td>${hc[h]}</td></tr>`).join('')}</tbody></table>
+  ${ps.map(p=>{const rs=rows.filter(r=>r['Pick-up']===p),f=rs[0];return `<h3>${vEsc(p)} — ${rs.reduce((a,r)=>a+r.Persone,0)} persone${f.Andata?' · andata '+vEsc(f.Andata):''}${f.Rientro?' · rientro '+vEsc(f.Rientro):''}</h3><table><thead><tr><th>Nucleo / Ospite</th><th>Pers.</th><th>Hotel</th><th>Telefono</th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${vEsc(r['Nucleo / Ospite'])}</b>${r.Persone>1?`<br><span style="color:#777">${vEsc(r.Ospiti)}</span>`:''}</td><td>${r.Persone}</td><td>${vEsc(r.Hotel)}</td><td>${vEsc(r.Telefono)}</td></tr>`).join('')}</tbody></table>`;}).join('')}
   <script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
   w.document.close();
 };
@@ -5762,7 +5851,7 @@ window.openGuestEdit=function(id){
   document.getElementById('eg-tavolo').value=(g.tavolo&&(g.tavolo==='sposi'||isCustomTable(g.tavolo)))?tableLabel(g.tavolo,LANG):(g.tavolo||'');
   document.getElementById('eg-tel').value=g.tel||'';
   document.getElementById('eg-email').value=g.email||'';
-  document.getElementById('eg-hotel').value=g.hotel||'';document.getElementById('eg-checkin').value=g.checkin||'';document.getElementById('eg-checkout').value=g.checkout||'';document.getElementById('eg-camera').value=g.camera||'';document.getElementById('eg-nucleo').value=g.nucleo||'';
+  document.getElementById('eg-hotel').value=g.hotel||'';document.getElementById('eg-checkin').value=g.checkin||'';document.getElementById('eg-checkout').value=g.checkout||'';document.getElementById('eg-camera').value=g.camera||'';document.getElementById('eg-nucleo').value=g.nucleo||'';document.getElementById('eg-pickup').value=g.pickup||'';
   document.getElementById('eg-transfer').value=g.transfer||'No';
   document.getElementById('eg-rsvp').value=g.rsvp||'In attesa';
   document.getElementById('eg-menu').value=g.menu||'Normale';
@@ -5799,7 +5888,7 @@ window.saveGuestEdit=async function(){
     tavolo:window.normalizeTable(document.getElementById('eg-tavolo').value),
     tel:document.getElementById('eg-tel').value.trim(),
     email:document.getElementById('eg-email').value.trim(),
-    hotel:document.getElementById('eg-hotel').value.trim(),checkin:document.getElementById('eg-checkin').value,checkout:document.getElementById('eg-checkout').value,camera:document.getElementById('eg-camera').value.trim(),nucleo:document.getElementById('eg-nucleo').value.trim(),
+    hotel:document.getElementById('eg-hotel').value.trim(),checkin:document.getElementById('eg-checkin').value,checkout:document.getElementById('eg-checkout').value,camera:document.getElementById('eg-camera').value.trim(),nucleo:document.getElementById('eg-nucleo').value.trim(),pickup:document.getElementById('eg-pickup').value,
     transfer:document.getElementById('eg-transfer').value,
     rsvp:document.getElementById('eg-rsvp').value,
     menu:document.getElementById('eg-menu').value,
@@ -5921,7 +6010,7 @@ function formatDate(d){
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
-window.renderAll=function(){renderPern();renderAgenda();renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
+window.renderAll=function(){renderPern();renderTrans();renderAgenda();renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
 </script>
 </body>
 </html>
