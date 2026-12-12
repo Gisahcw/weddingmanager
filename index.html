@@ -4691,7 +4691,7 @@ function pernUnits(){
   const map={};
   Object.entries(guests).forEach(([id,g])=>{
     if(g.rsvp==='Assente')return;
-    const h=(g.hotel||'').trim()||'—',k=h+'||'+((g.nucleo||'').trim()?'n:'+g.nucleo.trim().toLowerCase():'g:'+id);
+    const h=(g.hotel||'').trim()||'—',k=h+'||'+((g.nucleo||'').trim()?'n:'+g.nucleo.trim().toLowerCase()+'|'+(g.checkin||'')+'|'+(g.checkout||''):'g:'+id);
     (map[k]=map[k]||{hotel:h,nucleo:(g.nucleo||'').trim(),members:[]}).members.push([id,g]);
   });
   return Object.values(map).map(u=>{
@@ -4732,7 +4732,7 @@ function renderPern(){
     const ids=u=>JSON.stringify(u.members.map(m=>m[0])).replace(/"/g,'&quot;');
     return `<div style="margin-bottom:26px"><h3 style="font-family:'Bodoni Moda',serif;font-size:21px;font-weight:400;border-bottom:2px solid var(--black);padding-bottom:6px;margin-bottom:0">${h==='—'?'Senza hotel':vEsc(h)} <span style="font-size:15px;color:var(--gray)">(${us.reduce((a,u)=>a+u.n,0)} ${us.reduce((a,u)=>a+u.n,0)===1?'persona':'persone'})</span>${he&&he.indirizzo?` <a href="${mapsQ(he.indirizzo)}" target="_blank" rel="noopener" style="font-size:14px;font-family:'Inter',sans-serif">📍 Maps</a>`:''}</h3>
     <div class="tw"><table><thead><tr><th>Nucleo / Ospite</th><th style="text-align:center">Persone</th><th>Telefono</th><th>Check-in</th><th>Check-out</th><th style="text-align:center">Notti</th><th>Camera</th></tr></thead><tbody>
-    ${us.map(u=>`<tr><td><b>${vEsc(u.nome)}</b>${u.n>1?`<div class="b-sub">${vEsc(u.names)}</div>`:''}</td><td style="text-align:center">${u.n}</td><td style="font-size:15px">${vEsc(u.tel||'—')}</td>
+    ${us.map(u=>`<tr><td><b>${vEsc(u.nome)}</b>${(u.n>1||u.nucleo)?`<div class="b-sub">${vEsc(u.names)}</div>`:''}</td><td style="text-align:center">${u.n}</td><td style="font-size:15px">${vEsc(u.tel||'—')}</td>
       <td><input type="date" value="${vEsc(u.checkin)}" onchange="pernSet(${ids(u)},'checkin',this.value)" style="${inp}"></td>
       <td><input type="date" value="${vEsc(u.checkout)}" onchange="pernSet(${ids(u)},'checkout',this.value)" style="${inp}"></td>
       <td style="text-align:center">${dNights(u.checkin,u.checkout)||'—'}</td>
