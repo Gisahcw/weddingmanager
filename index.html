@@ -1434,16 +1434,30 @@ input,select,textarea{font-size:16px}
       <!-- CHECKLIST (admin only) -->
       <div id="view-agenda" class="view-panel fade-in" style="display:none">
         <div class="form-card admin-only" style="margin-bottom:18px">
-          <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Nuovo appuntamento</h4>
+          <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Nuovo appuntamento o scadenza</h4>
           <div class="form-grid">
             <div class="ig"><label>Data</label><input type="date" id="ag-data"></div>
             <div class="ig"><label>Ora</label><input type="time" id="ag-ora"></div>
-            <div class="ig"><label>Fornitore</label><select id="ag-vid"></select></div>
-            <div class="ig span2"><label>Appuntamento</label><input id="ag-titolo" placeholder="es. Prova menù, Prima prova abito" onkeydown="if(event.key==='Enter')addAgenda()"></div>
+            <div class="ig"><label>Tipo</label><select id="ag-tipo"><option>Appuntamento</option><option>Scadenza</option></select></div>
+            <div class="ig"><label>Fornitore collegato</label><select id="ag-vid"></select></div>
+            <div class="ig"><label>Modalità</label><select id="ag-mod"><option>Di persona</option><option>Video call</option><option>Telefono</option><option>Sopralluogo</option><option>Altro</option></select></div>
+            <div class="ig span2"><label>Titolo</label><input id="ag-titolo" placeholder="es. Prova vestito / Acconto fioraia" onkeydown="if(event.key==='Enter')addAgenda()"></div>
             <div class="ig span2"><label>Luogo</label><input id="ag-luogo" placeholder="Indirizzo o nome del posto"></div>
+            <div class="ig span2"><label>Link della call (Zoom, Meet…)</label><input id="ag-link" placeholder="https://…"></div>
             <div class="ig span2"><label>Note</label><input id="ag-note"></div>
             <div class="ig" style="align-self:end"><button class="btn-add" onclick="addAgenda()">+ Aggiungi</button></div>
           </div>
+        </div>
+        <div class="form-card admin-only" id="ag-tel" style="margin-bottom:16px"></div>
+        <div class="form-card" id="ag-rif" style="margin-bottom:16px;display:none"></div>
+        <div id="ag-summary" style="margin:0 0 12px"></div>
+        <div id="ag-bar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px">
+          <select id="ag-ftipo" onchange="agFilter()" style="font-family:inherit;font-size:15px;padding:6px 8px"><option value="">Tutti</option><option>Appuntamento</option><option>Scadenza</option></select>
+          <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="ag-fhide" onchange="agFilter()"> Nascondi completati</label>
+          <button class="btn-sm admin-only" onclick="waReminders()">💬 Promemoria WhatsApp</button>
+          <span style="flex:1"></span>
+          <span class="admin-only" style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gray)">Esporta questa scheda</span>
+          <button class="btn-sm admin-only" onclick="exportAgendaPDF()">Stampa / PDF</button><button class="btn-sm admin-only" onclick="exportAgendaXLS()">Esporta Excel</button><button class="btn-sm admin-only" onclick="exportAgendaCSV()">Esporta CSV</button>
         </div>
         <div id="agenda-list"></div>
         <div id="empty-agenda" class="empty-state" style="display:none"><div class="ei">▦</div><p>Nessun appuntamento in agenda</p></div>
@@ -1671,7 +1685,7 @@ const ADMIN_UID="VcwNeVwESsOdR2Y2e0EGYOaiQO53";
 
 // ── STATE ──
 let CU=null,CW_ID=null,CW_DATA=null,IS_ADMIN=false;
-let numeriRif={},logistica={},agenda={},hotels={},pickups={},hotelPickup={};
+let numeriRif={},logistica={},agenda={},hotels={},pickups={},hotelPickup={},telSposi={};
 let guests={},budget={},vendors={},checklist={},timeline={},timelineB={},seatingCfg={tables:10,capacity:10};
 let LS=[],BL=[],VL=[],CL=[],TL=[];
 let moodboard={};
@@ -1814,6 +1828,22 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Link della call (Zoom, Meet…)":"Call link (Zoom, Meet…)",
+"Telefoni per i messaggi WhatsApp":"Phone numbers for WhatsApp messages",
+"💬 WhatsApp":"💬 WhatsApp",
+"💬 Promemoria WhatsApp":"💬 WhatsApp reminders",
+"Fornitore collegato":"Linked vendor",
+"Modalità":"Mode",
+"Appuntamento":"Appointment",
+"Scadenza":"Deadline",
+"Di persona":"In person",
+"Video call":"Video call",
+"Telefono":"Phone",
+"Sopralluogo":"Site visit",
+"Altro":"Other",
+"— generico —":"— generic —",
+"Nascondi completati":"Hide completed",
+"Tutti":"All",
 "Lista transfer":"Transfer list",
 "Punti di pick-up":"Pick-up points",
 "Hotel → pick-up":"Hotel → pick-up",
@@ -2018,6 +2048,22 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Link della call (Zoom, Meet…)":"Lien de l'appel (Zoom, Meet…)",
+"Telefoni per i messaggi WhatsApp":"Téléphones pour les messages WhatsApp",
+"💬 WhatsApp":"💬 WhatsApp",
+"💬 Promemoria WhatsApp":"💬 Rappels WhatsApp",
+"Fornitore collegato":"Prestataire lié",
+"Modalità":"Modalité",
+"Appuntamento":"Rendez-vous",
+"Scadenza":"Échéance",
+"Di persona":"En personne",
+"Video call":"Visioconférence",
+"Telefono":"Téléphone",
+"Sopralluogo":"Repérage",
+"Altro":"Autre",
+"— generico —":"— général —",
+"Nascondi completati":"Masquer les terminés",
+"Tutti":"Tous",
 "Lista transfer":"Liste des transferts",
 "Punti di pick-up":"Points de prise en charge",
 "Hotel → pick-up":"Hôtel → prise en charge",
@@ -3263,7 +3309,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3303,13 +3349,14 @@ function loadWedding(wid,w){
     if(typeof renderGuests==='function')renderGuests();
   });
   const L7=onValue(ref(db,`matrimoni/${wid}/moodboard`),(s)=>{moodboard=s.exists()?s.val():{};renderMoodboard();});
-  const L8=onValue(ref(db,`matrimoni/${wid}/numeriRif`),(s)=>{numeriRif=s.exists()?s.val():{};renderRif();});
+  const L8=onValue(ref(db,`matrimoni/${wid}/numeriRif`),(s)=>{numeriRif=s.exists()?s.val():{};renderRif();renderAgenda();});
   const L9=onValue(ref(db,`matrimoni/${wid}/logistica`),(s)=>{logistica=s.exists()?s.val():{};renderLogistica();});
   const L10=onValue(ref(db,`matrimoni/${agRoot()}/agenda`),(s)=>{agenda=s.exists()?s.val():{};renderAgenda();});
   const L11=onValue(ref(db,`matrimoni/${wid}/hotels`),(s)=>{hotels=s.exists()?s.val():{};renderPern();});
   const L12=onValue(ref(db,`matrimoni/${wid}/pickups`),(s)=>{pickups=s.exists()?s.val():{};renderTrans();});
   const L13=onValue(ref(db,`matrimoni/${wid}/hotelPickup`),(s)=>{hotelPickup=s.exists()?s.val():{};renderTrans();});
-  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13];
+  const L14=onValue(ref(db,`matrimoni/${agRoot()}/telSposi`),(s)=>{telSposi=s.exists()?s.val():{};renderAgenda();});
+  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14];
   showView('dashboard');
 }
 
@@ -4663,44 +4710,134 @@ function agCalUrl(a,forn){
   if(a.ora){const st=new Date(a.data+'T'+a.ora),en=new Date(st.getTime()+3600000);const f=d=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}T${p(d.getHours())}${p(d.getMinutes())}00`;dates=f(st)+'/'+f(en);}
   else{const st=new Date(a.data+'T00:00'),en=new Date(st.getTime()+86400000);const f=d=>`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;dates=f(st)+'/'+f(en);}
   const title=(a.titolo||'Appuntamento')+(forn?' — '+forn:'');
-  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+dates+'&location='+encodeURIComponent(a.luogo||'')+'&details='+encodeURIComponent(a.note||'');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+dates+'&location='+encodeURIComponent(a.luogo||'')+'&details='+encodeURIComponent((a.link?a.link+'\n':'')+(a.note||''));
 }
 function agVendorName(a){const v=a.vid&&vendors[a.vid];return v?v.nome:(a.forn||'');}
+window.agFilter=function(){renderAgenda();};
+function agStato(a){
+  if(a.fatto)return{t:'Fatto',c:'var(--green)'};
+  const today=new Date();today.setHours(0,0,0,0);const d=Math.round((new Date(a.data+'T00:00')-today)/86400000);
+  if(d<0)return{t:(a.tipo==='Scadenza'?'scaduta da ':'passato da ')+(-d)+'g',c:a.tipo==='Scadenza'?'var(--red)':'var(--gray)'};
+  if(d===0)return{t:'oggi',c:'var(--orange)'};
+  return{t:'tra '+d+'g',c:d<=7?'var(--orange)':'var(--gray)'};
+}
+function agVendor(a){const v=a.vid&&vendors[a.vid];return v?{nome:v.nome,cat:v.ruolo||v.cat||''}:{nome:a.forn||'',cat:''};}
+function agItems(){
+  const ft=(document.getElementById('ag-ftipo')||{}).value||'',hide=!!(document.getElementById('ag-fhide')||{}).checked;
+  return Object.entries(agenda||{}).filter(([i,a])=>a&&a.data).filter(([i,a])=>(!ft||(a.tipo||'Appuntamento')===ft)&&!(hide&&a.fatto)).sort((x,y)=>(agDt(x[1])-agDt(y[1])));
+}
 function renderAgenda(){
   const box=document.getElementById('agenda-list');if(!box)return;
   const sel=document.getElementById('ag-vid');
-  if(sel){const cur=sel.value;sel.innerHTML='<option value="">— nessuno / altro —</option>'+Object.entries(vendors).filter(([i,v])=>v.nome).sort((x,y)=>(x[1].cat||'').localeCompare(y[1].cat||'')).map(([i,v])=>`<option value="${i}">${vEsc(v.cat||'')} — ${vEsc(v.nome)}</option>`).join('');sel.value=cur;}
+  if(sel){const cur=sel.value;sel.innerHTML='<option value="">— generico —</option>'+Object.entries(vendors).filter(([i,v])=>v.nome).sort((x,y)=>(x[1].cat||'').localeCompare(y[1].cat||'')).map(([i,v])=>`<option value="${i}">${vEsc(v.cat||'')} — ${vEsc(v.nome)}</option>`).join('');sel.value=cur;}
   const A=IS_ADMIN;
-  const items=Object.entries(agenda||{}).filter(([i,a])=>a&&a.data).sort((x,y)=>(agDt(x[1])-agDt(y[1])));
-  document.getElementById('empty-agenda').style.display=items.length?'none':'block';
-  const today=new Date();today.setHours(0,0,0,0);
+  const tb=document.getElementById('ag-tel');
+  if(tb&&A){const i2='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;width:190px';tb.innerHTML=`<h4 style="margin:0 0 10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Telefoni per i messaggi WhatsApp</h4><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><label style="font-size:13px;color:var(--gray)">${vEsc((CW_DATA&&CW_DATA.nome1)||'Sposo/a 1')}<br><input value="${vEsc(telSposi.t1||'')}" placeholder="+39 333 1234567" onchange="telSposiSet('t1',this.value)" style="${i2}"></label>${CW_DATA&&CW_DATA.nome2?`<label style="font-size:13px;color:var(--gray)">${vEsc(CW_DATA.nome2)}<br><input value="${vEsc(telSposi.t2||'')}" placeholder="+39 333 1234567" onchange="telSposiSet('t2',this.value)" style="${i2}"></label>`:''}</div>`;}
+  // numeri di riferimento (copia di quelli della scheda Fornitori)
+  const rb=document.getElementById('ag-rif');
+  if(rb){const rf=Object.values(numeriRif||{}).map(rifResolve).filter(r=>r.tel||r.nome);rb.style.display=rf.length?'':'none';rb.innerHTML=rf.length?`<h4 style="margin:0 0 10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Numeri di riferimento per l'evento</h4><div style="display:flex;gap:10px;flex-wrap:wrap">${rf.map(r=>`<span style="border:1px solid var(--gray-l);padding:6px 12px"><b>${vEsc(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${vEsc(r.ruolo)})</span>`:''} · <a href="tel:${vEsc(r.tel)}" style="color:inherit">${vEsc(r.tel)}</a></span>`).join('')}</div>`:'';}
+  const all=Object.values(agenda||{}).filter(a=>a&&a.data);
+  const nTodo=all.filter(a=>!a.fatto).length,nScad=all.filter(a=>!a.fatto&&a.tipo==='Scadenza'&&agDt(a)<new Date(new Date().setHours(0,0,0,0))).length;
+  document.getElementById('ag-summary').innerHTML=all.length?`<span style="font-size:15px;color:var(--gray)">${all.length} voci · ${nTodo} da fare${nScad?` · <b style="color:var(--red)">${nScad} scadute</b>`:''}</span>`:'';
+  const items=agItems();
+  document.getElementById('empty-agenda').style.display=all.length?'none':'block';
   const inp='font-family:inherit;font-size:16px;padding:5px 7px;border:1px solid var(--gray-l);background:transparent';
+  const MODS=['Di persona','Video call','Telefono','Sopralluogo','Altro'];
   box.innerHTML=items.map(([id,a])=>{
-    const past=agDt(a)<today,forn=agVendorName(a);
-    const dleft=Math.round((new Date(a.data+'T00:00')-today)/86400000);
-    const rel=past?'':(dleft===0?'oggi':dleft===1?'domani':`tra ${dleft} giorni`);
-    return `<div class="form-card" style="margin-bottom:10px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;${past||a.fatto?'opacity:.55':''}">
-      <div style="min-width:150px"><div style="font-family:'Bodoni Moda',serif;font-size:19px">${vEsc(agFmt(a.data))}</div><div style="color:var(--gold);font-size:16px">${vEsc(a.ora||'Tutto il giorno')}${rel?` · <span style="color:var(--gray)">${rel}</span>`:''}</div></div>
-      <div style="flex:1;min-width:220px">
+    const past=agDt(a)<new Date(new Date().setHours(0,0,0,0)),vn=agVendor(a),st=agStato(a),tipo=a.tipo||'Appuntamento';
+    return `<div class="form-card" style="margin-bottom:10px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;${a.fatto?'opacity:.55':''}${tipo==='Scadenza'&&!a.fatto?';border-left:3px solid var(--gold)':''}">
+      ${A?`<input type="checkbox" ${a.fatto?'checked':''} onchange="agSet('${id}','fatto',this.checked)" title="Fatto" style="width:22px;height:22px;margin-top:4px;cursor:pointer">`:''}
+      <div style="min-width:150px"><div style="font-family:'Bodoni Moda',serif;font-size:19px">${vEsc(agFmt(a.data))}</div><div style="color:var(--gold);font-size:16px">${vEsc(a.ora||'Tutto il giorno')}</div><div style="font-size:14px;color:${st.c};margin-top:2px">${st.t}</div></div>
+      <div style="flex:1;min-width:230px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="badge ${tipo==='Scadenza'?'b-gold':'b-gray'}">${vEsc(tipo)}</span>${a.modalita&&tipo!=='Scadenza'?`<span class="badge b-teal">${vEsc(a.modalita)}</span>`:''}</div>
         ${A?`<input value="${vEsc(a.titolo)}" onchange="agSet('${id}','titolo',this.value)" style="${inp};width:100%;box-sizing:border-box;font-weight:600">`:`<div style="font-size:18px;font-weight:600">${vEsc(a.titolo||'Appuntamento')}</div>`}
-        ${forn?`<div style="margin-top:4px;color:var(--gray)">${vEsc(forn)}</div>`:''}
-        ${A?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="date" value="${vEsc(a.data)}" onchange="agSet('${id}','data',this.value)" style="${inp}"><input type="time" value="${vEsc(a.ora||'')}" onchange="agSet('${id}','ora',this.value)" style="${inp}"><input value="${vEsc(a.luogo||'')}" placeholder="Luogo" onchange="agSet('${id}','luogo',this.value)" style="${inp};flex:1;min-width:140px">${a.luogo?`<a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener" style="align-self:center;font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div><input value="${vEsc(a.note||'')}" placeholder="Note" onchange="agSet('${id}','note',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px">`
-          :`${a.luogo?`<div style="margin-top:4px">${vEsc(a.luogo)} <a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a> <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a.luogo)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">🧭 Indicazioni</a></div>`:''}${a.note?`<div style="margin-top:4px;font-size:15px;color:#555;white-space:pre-line">${vEsc(a.note)}</div>`:''}`}
+        ${vn.nome?`<div style="margin-top:4px">${vEsc(vn.nome)}${vn.cat?` <span style="color:var(--gray);font-size:14px">· ${vEsc(vn.cat)}</span>`:''}</div>`:''}
+        ${A?`<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="date" value="${vEsc(a.data)}" onchange="agSet('${id}','data',this.value)" style="${inp}"><input type="time" value="${vEsc(a.ora||'')}" onchange="agSet('${id}','ora',this.value)" style="${inp}"><select onchange="agSet('${id}','tipo',this.value)" style="${inp}"><option${tipo==='Appuntamento'?' selected':''}>Appuntamento</option><option${tipo==='Scadenza'?' selected':''}>Scadenza</option></select><select onchange="agSet('${id}','modalita',this.value)" style="${inp}">${MODS.map(m=>`<option${(a.modalita||'Di persona')===m?' selected':''}>${m}</option>`).join('')}</select></div>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input value="${vEsc(a.luogo||'')}" placeholder="Luogo" onchange="agSet('${id}','luogo',this.value)" style="${inp};flex:1;min-width:140px">${a.luogo?`<a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener" style="align-self:center;font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div><input value="${vEsc(a.link||'')}" placeholder="Link della call (Zoom, Meet…)" onchange="agSet('${id}','link',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px"><input value="${vEsc(a.note||'')}" placeholder="Note" onchange="agSet('${id}','note',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px">`
+          :`${a.luogo?`<div style="margin-top:4px">${vEsc(a.luogo)} <a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">📍 Maps</a> <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(a.luogo)}" target="_blank" rel="noopener" style="font-size:14px;white-space:nowrap">🧭 Indicazioni</a></div>`:''}${a.link?`<div style="margin-top:4px"><a href="${vEsc(a.link)}" target="_blank" rel="noopener">🔗 Link della call</a></div>`:''}${a.note?`<div style="margin-top:4px;font-size:15px;color:#555;white-space:pre-line">${vEsc(a.note)}</div>`:''}`}
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-        <a class="btn-sm" href="${agCalUrl(a,forn)}" target="_blank" rel="noopener" style="text-decoration:none">+ Aggiungi al calendario</a>
-        ${A?`<label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" ${a.fatto?'checked':''} onchange="agSet('${id}','fatto',this.checked)"> Fatto</label><button class="btn-icon" onclick="agDel('${id}')">✕</button>`:(a.fatto?'<span style="font-size:14px;color:var(--gray)">✓ Fatto</span>':'')}
-      </div></div>`;}).join('');
+        <a class="btn-sm" href="${agCalUrl(a,vn.nome)}" target="_blank" rel="noopener" style="text-decoration:none">+ Aggiungi al calendario</a>
+        ${A?`<button class="btn-sm" onclick="waOpen('${id}','conferma')">💬 WhatsApp</button><button class="btn-icon" onclick="agDel('${id}')" title="Rimuovi">✕</button>`:''}
+      </div></div>`;}).join('')||(all.length?'<p style="color:var(--gray)">Nessuna voce con questi filtri.</p>':'');
   if(LANG!=='it')applyI18nDom();
   if(document.getElementById('dash-summary')&&document.getElementById('view-dashboard')&&document.getElementById('view-dashboard').style.display!=='none')renderDashboard();
 }
+function agRows(){return agItems().map(([i,a])=>{const v=agVendor(a),st=agStato(a);return{'Data':a.data,'Ora':a.ora||'','Tipo':a.tipo||'Appuntamento','Modalità':a.modalita||'','Fornitore':v.nome,'Categoria':v.cat,'Titolo':a.titolo||'','Luogo':a.luogo||'','Note':a.note||'','Stato':st.t};});}
+const AH=['Data','Ora','Tipo','Modalità','Fornitore','Categoria','Titolo','Luogo','Note','Stato'];
+window.exportAgendaCSV=function(){const rows=[AH].concat(agRows().map(r=>AH.map(h=>r[h])));downloadBlob(new Blob([rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv;charset=utf-8;'}),'agenda.csv');};
+window.exportAgendaXLS=function(){const ws=XLSX.utils.json_to_sheet(agRows(),{header:AH});const r=XLSX.utils.decode_range(ws['!ref']);for(let c=r.s.c;c<=r.e.c;c++){const cell=ws[XLSX.utils.encode_cell({r:0,c})];if(cell)cell.s={font:{bold:true}};}const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Agenda');XLSX.writeFile(wb,'agenda.xlsx');};
+window.exportAgendaPDF=function(){
+  const rows=agRows(),couple=wName(CW_DATA,null);
+  const rif=Object.values(numeriRif||{}).map(rifResolve).filter(r=>r.tel).map(r=>`${vEsc(r.nome)}${r.ruolo?' ('+vEsc(r.ruolo)+')':''} ${vEsc(r.tel)}`).join(' &nbsp;·&nbsp; ');
+  const w=window.open('','_blank');if(!w)return;
+  w.document.write(`<html><head><meta charset="utf-8"><title>${vEsc(couple)} — Agenda</title><style>body{font-family:Georgia,serif;margin:26px;color:#1a1a1a}h1{font-size:22px;margin:0}h2{font-size:12px;color:#b08d57;letter-spacing:2px;text-transform:uppercase;font-weight:400;margin:2px 0 12px}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#777;padding:5px 6px;border-bottom:1px solid #999}td{padding:6px;border-bottom:1px solid #ddd;vertical-align:top}tr{page-break-inside:avoid}.r{font-size:12px;margin:0 0 10px;color:#444}</style></head><body><h1>${vEsc(couple)}</h1><h2>Agenda appuntamenti e scadenze</h2>${rif?`<p class="r"><b>Numeri di riferimento:</b> ${rif}</p>`:''}
+  <table><thead><tr><th>Data e ora</th><th>Fornitore</th><th>Tipo</th><th>Titolo / Note</th><th>Luogo</th><th>Stato</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${vEsc(r.Data)}</b>${r.Ora?' · '+vEsc(r.Ora):''}</td><td>${vEsc(r.Fornitore)}${r.Categoria?`<br><span style="color:#777">${vEsc(r.Categoria)}</span>`:''}</td><td>${vEsc(r.Tipo)}${r['Modalità']?`<br><span style="color:#777">${vEsc(r['Modalità'])}</span>`:''}</td><td><b>${vEsc(r.Titolo)}</b>${r.Note?`<br>${vEsc(r.Note)}`:''}</td><td>${vEsc(r.Luogo)}</td><td>${vEsc(r.Stato)}</td></tr>`).join('')}</tbody></table>
+  <script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
+  w.document.close();
+};
+
+// ── WhatsApp: conferma e promemoria appuntamenti ──
+window.telSposiSet=async function(k,v){await set(ref(db,`matrimoni/${agRoot()}/telSposi/${k}`),String(v).trim());};
+function waPhone(t){
+  if(!t)return '';
+  const m=String(t).match(/(\+|00)?\s*\d[\d\s().\-\/]{6,}\d/);if(!m)return '';
+  let raw=m[0].trim(),plus=/^(\+|00)/.test(raw);let d=raw.replace(/\D/g,'');
+  if(raw.startsWith('00'))d=d.slice(2);
+  if(!plus){if(d.startsWith('3')&&d.length>=9&&d.length<=10)d='39'+d;else if(d.startsWith('0')&&d.length>=6&&d.length<=11)d='39'+d;}
+  return d.length>=10&&d.length<=15?d:'';
+}
+function agWhen(a){const g=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'],m=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];const x=new Date(a.data+'T00:00');return `${g[x.getDay()]} ${x.getDate()} ${m[x.getMonth()]}${a.ora?' alle '+a.ora:''}`;}
+function waMsg(a,kind){
+  const nomi=wName(CW_DATA)||'',ev=isEvT(CW_DATA),sc=(a.tipo==='Scadenza');
+  const head=sc?`Ciao! Ti ricordo la scadenza ${ev?'per l\'evento':'per il matrimonio di'} ${nomi}:`:(kind==='promemoria'?`Ciao! Ti ricordo l'appuntamento ${ev?'per l\'evento':'per il matrimonio di'} ${nomi}:`:`Ciao! Ti confermo l'appuntamento ${ev?'per l\'evento':'per il matrimonio di'} ${nomi}:`);
+  const mod=a.modalita||'';
+  const dove=a.luogo&&mod!=='Video call'?a.luogo:(mod||a.luogo||'');
+  return `${head}\n\ndata: ${agWhen(a)}${dove?`\ndove: ${dove}`:''}${a.titolo?`\noggetto: ${a.titolo}`:''}${a.link?`\nlink: ${a.link}`:''}\n\nA presto! Gisa`;
+}
+function waRecips(a){
+  const r=[],v=a.vid&&vendors[a.vid],vp=v?waPhone(v.contatto):'';
+  if(v&&vp)r.push({k:'f',label:`${v.nome} (${v.cat||'fornitore'})`,phone:vp});
+  const p1=waPhone(telSposi.t1),p2=waPhone(telSposi.t2);
+  if(p1)r.push({k:'s1',label:(CW_DATA&&CW_DATA.nome1)||'Sposo/a 1',phone:p1});
+  if(p2)r.push({k:'s2',label:(CW_DATA&&CW_DATA.nome2)||'Sposo/a 2',phone:p2});
+  return r;
+}
+window.waClose=function(){const m=document.getElementById('wa-modal');if(m)m.remove();};
+function waShell(inner){waClose();const d=document.createElement('div');d.id='wa-modal';d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';d.innerHTML=`<div style="background:#fff;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:24px;box-sizing:border-box">${inner}</div>`;d.addEventListener('click',e=>{if(e.target===d)waClose();});document.body.appendChild(d);}
+window.waOpen=function(id,kind,rk){
+  const a=agenda[id];if(!a)return;const R=waRecips(a);
+  const sel=rk&&R.find(x=>x.k===rk)?rk:(R[0]||{}).k;
+  window._wa={id,R};
+  const st='font-family:inherit;font-size:16px;padding:8px;border:1px solid var(--gray-l);width:100%;box-sizing:border-box';
+  waShell(`<h3 style="margin:0 0 14px;font-family:'Bodoni Moda',serif;font-weight:400;font-size:22px">Messaggio WhatsApp</h3>
+   ${R.length?`<label style="font-size:13px;color:var(--gray)">Destinatario</label><select id="wa-to" onchange="waRefresh()" style="${st};margin-bottom:10px">${R.map(x=>`<option value="${x.k}"${x.k===sel?' selected':''}>${vEsc(x.label)} — +${x.phone}</option>`).join('')}</select>`:`<p style="color:var(--red);font-size:15px;margin:0 0 10px">Nessun numero trovato: inserisci il telefono nel Contatto del fornitore o i telefoni degli sposi in Agenda. Puoi comunque copiare il messaggio.</p>`}
+   <label style="font-size:13px;color:var(--gray)">Tipo di messaggio</label><select id="wa-kind" onchange="waRefresh(true)" style="${st};margin-bottom:10px"><option value="conferma"${kind==='conferma'?' selected':''}>Conferma appuntamento</option><option value="promemoria"${kind==='promemoria'?' selected':''}>Promemoria</option></select>
+   <label style="font-size:13px;color:var(--gray)">Messaggio (puoi modificarlo)</label><textarea id="wa-text" rows="9" style="${st};margin-bottom:6px;resize:vertical"></textarea>
+   ${a.modalita==='Video call'&&!a.link?`<p style="font-size:13px;color:var(--orange);margin:0 0 8px">Video call senza link: aggiungilo nella voce dell'agenda per includerlo nel messaggio.</p>`:''}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn-add" onclick="waSend()" ${R.length?'':'disabled style="opacity:.4"'}>Apri WhatsApp</button><button class="btn-sm" onclick="waCopy()">Copia messaggio</button><button class="btn-sm" onclick="waClose()">Chiudi</button></div>`);
+  document.getElementById('wa-text').value=waMsg(a,kind||'conferma');
+};
+window.waRefresh=function(resetText){const a=agenda[window._wa.id];if(resetText)document.getElementById('wa-text').value=waMsg(a,document.getElementById('wa-kind').value);};
+window.waSend=function(){const to=document.getElementById('wa-to');const r=window._wa.R.find(x=>x.k===to.value);if(!r)return;window.open('https://wa.me/'+r.phone+'?text='+encodeURIComponent(document.getElementById('wa-text').value),'_blank');};
+window.waCopy=function(){const t=document.getElementById('wa-text').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('Messaggio copiato'),()=>{document.getElementById('wa-text').select();});};
+window.waReminders=function(days){
+  days=days||1;const today=new Date();today.setHours(0,0,0,0);
+  const lim=new Date(today.getTime()+days*86400000);
+  const items=Object.entries(agenda||{}).filter(([i,a])=>a&&a.data&&!a.fatto).filter(([i,a])=>{const d=new Date(a.data+'T00:00');return days===1?d.getTime()===today.getTime()+86400000:(d>=today&&d<=lim);}).sort((x,y)=>agDt(x[1])-agDt(y[1]));
+  const st='font-family:inherit;font-size:16px;padding:8px;border:1px solid var(--gray-l)';
+  waShell(`<h3 style="margin:0 0 12px;font-family:'Bodoni Moda',serif;font-weight:400;font-size:22px">Promemoria WhatsApp</h3>
+   <select onchange="waReminders(parseInt(this.value))" style="${st};margin-bottom:12px"><option value="1"${days===1?' selected':''}>Domani</option><option value="3"${days===3?' selected':''}>Prossimi 3 giorni</option><option value="7"${days===7?' selected':''}>Prossimi 7 giorni</option></select>
+   ${items.length?items.map(([id,a])=>{const R=waRecips(a),v=agVendor(a);return `<div style="border-top:1px solid #e6e3de;padding:10px 0"><div style="font-weight:600">${vEsc(a.titolo||'Appuntamento')}</div><div style="font-size:14px;color:var(--gray)">${vEsc(agWhen(a))}${v.nome?' · '+vEsc(v.nome):''}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${R.length?R.map(x=>`<button class="btn-sm" onclick="waOpen('${id}','promemoria','${x.k}')">💬 ${vEsc(x.label.split(' (')[0])}</button>`).join(''):'<span style="font-size:13px;color:var(--orange)">nessun numero</span>'}</div></div>`;}).join(''):'<p style="color:var(--gray)">Nessun appuntamento in questo periodo.</p>'}
+   <div style="margin-top:14px"><button class="btn-sm" onclick="waClose()">Chiudi</button></div>`);
+};
 window.addAgenda=async function(){
   const $=i=>document.getElementById(i);
   const data=$('ag-data').value,titolo=$('ag-titolo').value.trim();
   if(!data||!titolo){alert('Data e appuntamento sono obbligatori');return;}
   const vid=$('ag-vid').value;
-  await push(ref(db,`matrimoni/${agRoot()}/agenda`),{data,ora:$('ag-ora').value,titolo,vid,forn:vid&&vendors[vid]?vendors[vid].nome:'',luogo:$('ag-luogo').value.trim(),note:$('ag-note').value.trim(),fatto:false});
-  ['ag-titolo','ag-luogo','ag-note','ag-ora'].forEach(i=>$(i).value='');$('ag-vid').value='';
+  await push(ref(db,`matrimoni/${agRoot()}/agenda`),{data,ora:$('ag-ora').value,tipo:$('ag-tipo').value,modalita:$('ag-mod').value,link:$('ag-link').value.trim(),titolo,vid,forn:vid&&vendors[vid]?vendors[vid].nome:'',luogo:$('ag-luogo').value.trim(),note:$('ag-note').value.trim(),fatto:false});
+  ['ag-titolo','ag-luogo','ag-note','ag-ora','ag-link'].forEach(i=>$(i).value='');$('ag-tipo').value='Appuntamento';$('ag-mod').value='Di persona';$('ag-vid').value='';
 };
 window.agSet=async function(id,f,v){await set(ref(db,`matrimoni/${agRoot()}/agenda/${id}/${f}`),typeof v==='boolean'?v:String(v).trim());};
 window.agDel=async function(id){if(!confirm('Eliminare questo appuntamento?'))return;await remove(ref(db,`matrimoni/${agRoot()}/agenda/${id}`));};
