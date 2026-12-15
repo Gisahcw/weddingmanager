@@ -915,7 +915,14 @@ input,select,textarea{font-size:16px}
     <div class="sidebar">
       <div class="sidebar-section" id="sb-overview">PANORAMICA</div>
       <nav class="sidebar-nav" id="vendor-nav" style="display:none">
-        <a onclick="showView('vendor')" data-view="vendor"><span class="icon">▤</span><span>Il mio calendario</span></a>
+        <a onclick="vhGo('cal')" data-vh="cal"><span class="icon">▦</span><span>Il mio calendario</span></a>
+        <a onclick="vhGo('wed')" data-vh="wed"><span class="icon">♡</span><span>Il matrimonio</span></a>
+        <a onclick="vhGo('luoghi')" data-vh="luoghi"><span class="icon">⌖</span><span>Indirizzi e tragitti</span></a>
+        <a onclick="vhGo('tl')" data-vh="tl"><span class="icon">◷</span><span>Timeline</span></a>
+        <a onclick="vhGo('gen')" data-vh="gen"><span class="icon">❖</span><span>Genitori e testimoni</span></a>
+        <a onclick="vhGo('contatti')" data-vh="contatti"><span class="icon">✦</span><span>Contatti</span></a>
+        <a onclick="vhGo('tec')" data-vh="tec"><span class="icon">⊞</span><span>Scheda tecnica</span></a>
+        <a onclick="vhGo('prof')" data-vh="prof"><span class="icon">▤</span><span>Il mio profilo</span></a>
       </nav>
       <nav class="sidebar-nav" id="main-nav">
         <a onclick="showView('dashboard')" data-view="dashboard"><span class="icon">◈</span><span data-t="nav_dash">Dashboard</span></a>
@@ -3428,7 +3435,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  vfLoaded=new Set();numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3441,9 +3448,9 @@ function loadWedding(wid,w){
   renderDayBar();
   const L1=onValue(ref(db,`matrimoni/${wid}/ospiti`),(s)=>{guests=s.exists()?s.val():{};renderGuests();renderSeating();renderDashboard();if(typeof renderPiantina==='function'&&!salaDrag)renderPiantina();if(document.getElementById('view-checkin')?.style.display!=='none')renderCheckin();});
   const L2=onValue(ref(db,`matrimoni/${wid}/budget`),(s)=>{const d=s.exists()?s.val():{};budget=d.voci||{};document.getElementById('budget-max').value=d.max||20000;budgetIvaDefault=d.ivaDefault!==undefined?d.ivaDefault:22;const bid=document.getElementById('budget-iva-default');if(bid)bid.value=String(budgetIvaDefault);renderBudget();});
-  const L3=onValue(ref(db,`matrimoni/${wid}/fornitori`),(s)=>{vendors=s.exists()?s.val():{};renderVendors();renderRif();renderBudget();});
+  const L3=onValue(ref(db,`matrimoni/${wid}/fornitori`),(s)=>{vendors=s.exists()?s.val():{};renderVendors();renderRif();renderBudget();vfAuto('v');});
   const L4=onValue(ref(db,`matrimoni/${wid}/checklist`),(s)=>{checklist=s.exists()?s.val():{};renderChecklist();});
-  const L5=onValue(ref(db,`matrimoni/${wid}/timeline`),(s)=>{timeline=s.exists()?s.val():{};renderTimeline();});
+  const L5=onValue(ref(db,`matrimoni/${wid}/timeline`),(s)=>{timeline=s.exists()?s.val():{};renderTimeline();vfAuto('t');});
   const L5b=onValue(ref(db,`matrimoni/${wid}/timelineB`),(s)=>{timelineB=s.exists()?s.val():{};renderTimelineB();});
   const L6=onValue(ref(db,`matrimoni/${wid}/seating`),(s)=>{
     if(s.exists()){
@@ -3468,8 +3475,8 @@ function loadWedding(wid,w){
     if(typeof renderGuests==='function')renderGuests();
   });
   const L7=onValue(ref(db,`matrimoni/${wid}/moodboard`),(s)=>{moodboard=s.exists()?s.val():{};renderMoodboard();});
-  const L8=onValue(ref(db,`matrimoni/${wid}/numeriRif`),(s)=>{numeriRif=s.exists()?s.val():{};renderRif();renderAgenda();});
-  const L9=onValue(ref(db,`matrimoni/${wid}/logistica`),(s)=>{logistica=s.exists()?s.val():{};renderLogistica();});
+  const L8=onValue(ref(db,`matrimoni/${wid}/numeriRif`),(s)=>{numeriRif=s.exists()?s.val():{};renderRif();renderAgenda();vfAuto('n');});
+  const L9=onValue(ref(db,`matrimoni/${wid}/logistica`),(s)=>{logistica=s.exists()?s.val():{};renderLogistica();vfAuto('l');});
   const L10=onValue(ref(db,`matrimoni/${agRoot()}/agenda`),(s)=>{agenda=s.exists()?s.val():{};renderAgenda();});
   const L11=onValue(ref(db,`matrimoni/${wid}/hotels`),(s)=>{hotels=s.exists()?s.val():{};renderPern();});
   const L12=onValue(ref(db,`matrimoni/${wid}/pickups`),(s)=>{pickups=s.exists()?s.val():{};renderTrans();});
@@ -5140,19 +5147,46 @@ window.loadVendorHome=function(){
     vhWatch();renderVendorHome();
   },()=>{document.getElementById('vendor-home').innerHTML='<p>Non riesco a leggere la tua scheda. Contatta Gisa.</p>';});
 };
+let vhTab='cal',vhSel='';
+window.vhGo=function(t){vhTab=t;try{closeMobileMenu();}catch(_){}renderVendorHome();};
 function renderVendorHome(){
   const box=document.getElementById('vendor-home');if(!box)return;
   const x=schede[VID];if(!x){box.innerHTML='<p>Scheda non trovata. Contatta Gisa.</p>';return;}
-  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;box-sizing:border-box;width:100%';
+  const e=vEsc,hd="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:0 0 8px";
+  const H=(t)=>`<h3 style="font-family:'Bodoni Moda',serif;font-weight:400;font-size:30px;margin:0 0 16px">${t}</h3>`;
   const weds=Object.entries(vhWeds).sort((a,b)=>(a[1].data||'').localeCompare(b[1].data||''));
-  box.innerHTML=`<div class="form-card" style="margin-bottom:16px"><h3 style="font-family:'Bodoni Moda',serif;font-weight:400;font-size:26px;margin:0 0 4px">${vEsc(x.nome)}</h3><div style="color:var(--gray);margin-bottom:14px">${vEsc(x.cat||'')}${x.ruolo?' · '+vEsc(x.ruolo):''}</div>
-  <div class="form-grid">
-    <div class="ig"><label>Contatto (telefono)</label><input value="${vEsc(x.contatto||'')}" onchange="scSet('${VID}','contatto',this.value)" style="${inp}"></div>
-    <div class="ig"><label>Email</label><input value="${vEsc(x.email||'')}" disabled style="${inp};opacity:.6"></div>
-    <div class="ig span2"><label>Link (Google Drive, Dropbox, sito…)</label><input value="${vEsc(x.link||'')}" placeholder="incolla qui il link" onchange="scSet('${VID}','link',this.value)" style="${inp}"></div>
-    <div class="ig span2"><label>Note</label><input value="${vEsc(x.note||'')}" onchange="scSet('${VID}','note',this.value)" style="${inp}"></div></div></div>
-  <div class="form-card" style="margin-bottom:16px"><h4 style="margin:0 0 6px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Le mie disponibilità</h4><p style="margin:0 0 12px;color:var(--gray);font-size:15px">Clicca un giorno per segnarlo: Libero → Non disponibile → In attesa di risposta → vuoto. Segna i giorni in cui sei occupato.</p>${scCalHtml(VID,x)}</div>
-  <h4 style="margin:24px 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">I tuoi matrimoni</h4>${vhCards()}`;
+  if(!vhSel||!vhWeds[vhSel])vhSel=weds.length?weds[0][0]:'';
+  const p=vhWeds[vhSel],f=vhSel?vhForn[vhSel]:null;
+  const A=k=>f?(Array.isArray(f[k])?f[k]:Object.values(f[k]||{})):[];
+  const has={cal:true,prof:true,wed:!!p,luoghi:A('luoghi').length||A('tratte').length,tl:A('timeline').length,gen:A('cerimonia').length,contatti:A('numeri').length||A('altri').length,tec:A('tecnica').length};
+  if(!has[vhTab]&&!(vhTab==='cal'||vhTab==='prof'))vhTab='wed';
+  document.querySelectorAll('#vendor-nav a').forEach(a=>{const k=a.dataset.vh;a.style.display=(has[k]||k==='wed')?'':'none';a.classList.toggle('active',k===vhTab);});
+  document.querySelectorAll('.view-panel').forEach(pn=>pn.style.display='none');document.getElementById('view-vendor').style.display='block';
+  const sel=weds.length>1&&!['cal','prof'].includes(vhTab)?`<div style="margin:0 0 18px"><label style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray);margin-right:8px">Matrimonio</label><select onchange="vhSel=this.value;renderVendorHome()" style="font-family:inherit;font-size:16px;padding:6px 8px">${weds.map(([w,q])=>`<option value="${w}"${w===vhSel?' selected':''}>${e(wName(q,e))} · ${e(q.data?dFmt(q.data):'')}</option>`).join('')}</select></div>`:'';
+  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;box-sizing:border-box;width:100%';
+  let h='';
+  if(vhTab==='cal'){
+    h=H('Il mio calendario')+`<div class="form-card" style="margin-bottom:16px"><p style="margin:0 0 12px;color:var(--gray);font-size:15px">Clicca un giorno per segnarlo: Libero → Non disponibile → In attesa di risposta → vuoto. Segna i giorni in cui sei occupato.</p>${scCalHtml(VID,x)}</div>`;
+    if(weds.length)h+=`<div class="form-card"><div style="${hd}">Le tue date con Gisa</div><div class="tw"><table><thead><tr><th>Matrimonio</th><th>Data</th><th>La tua disponibilità</th></tr></thead><tbody>${weds.map(([w,q])=>{const st=scStatus(x,q.data),o=SC_ST[st];return `<tr><td>${e(wName(q,e))}</td><td>${e(q.data?dFmt(q.data):'')}</td><td><span style="padding:3px 10px;font-size:13px;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'da verificare'}</span></td></tr>`;}).join('')}</tbody></table></div></div>`;
+  }else if(vhTab==='prof'){
+    h=H('Il mio profilo')+`<div class="form-card"><div style="font-family:'Bodoni Moda',serif;font-size:24px">${e(x.nome)}</div><div style="color:var(--gray);margin-bottom:14px">${e(x.cat||'')}${x.ruolo?' · '+e(x.ruolo):''}</div><div class="form-grid"><div class="ig"><label>Contatto (telefono)</label><input value="${e(x.contatto||'')}" onchange="scSet('${VID}','contatto',this.value)" style="${inp}"></div><div class="ig"><label>Email</label><input value="${e(x.email||'')}" disabled style="${inp};opacity:.6"></div><div class="ig span2"><label>Link (Google Drive, Dropbox, sito…)</label><input value="${e(x.link||'')}" placeholder="incolla qui il link" onchange="scSet('${VID}','link',this.value)" style="${inp}"></div><div class="ig span2"><label>Note</label><input value="${e(x.note||'')}" onchange="scSet('${VID}','note',this.value)" style="${inp}"></div></div></div>`;
+  }else if(!p){
+    h=H('Il matrimonio')+'<p style="color:var(--gray)">Nessun matrimonio collegato per ora.</p>';
+  }else if(vhTab==='wed'){
+    const st=scStatus(x,p.data),o=SC_ST[st];
+    h=sel+H(e(wName(p,e)))+`<div class="form-card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="color:var(--gray);font-size:18px">${e(p.data?dFmt(p.data):'')}</div><span style="padding:3px 10px;font-size:13px;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'disponibilità da verificare'}</span></div>${!f?'<p style="color:var(--gray);margin:14px 0 0">I dettagli non sono ancora stati condivisi.</p>':''}${f&&f.brief?`<div style="${hd};margin-top:18px">Brief</div><div style="white-space:pre-wrap;font-size:17px">${e(f.brief)}</div>`:''}${f&&f.tag?`<div style="margin-top:12px">${e(f.tag).split(/[,\s]+/).filter(Boolean).map(t=>`<span class="badge b-gray" style="margin-right:4px">${t}</span>`).join('')}</div>`:''}</div>`;
+  }else if(vhTab==='luoghi'){
+    h=sel+H('Indirizzi e tragitti')+`<div class="form-card">${A('luoghi').length?`<div style="${hd}">Indirizzi</div>`+A('luoghi').map(r=>`<div style="margin-bottom:6px"><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.ind)} <a href="${mapsQ(r.ind)}" target="_blank" rel="noopener" style="font-size:14px">📍 Maps</a> <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.ind)}" target="_blank" rel="noopener" style="font-size:14px">🧭 Indicazioni</a></div>`).join(''):''}${A('tratte').length?`<div style="${hd};margin-top:18px">Tragitti</div>`+A('tratte').map(r=>`<div style="margin-bottom:4px">${e(r.da)} → ${e(r.a)}: <b>${e(r.min)}</b>${r.dai&&r.ai?` <a href="${dirUrl(r.dai,r.ai)}" target="_blank" rel="noopener" style="font-size:14px">🧭 Indicazioni</a>`:''}</div>`).join(''):''}</div>`;
+  }else if(vhTab==='tl'){
+    h=sel+H('La tua parte di Timeline')+`<div class="form-card"><div class="tw"><table><thead><tr><th>Orario</th><th>Evento</th><th>Note</th></tr></thead><tbody>${A('timeline').map(r=>`<tr><td style="white-space:nowrap"><b>${e(r.ora)}</b>${r.fine?' – '+e(r.fine):''}</td><td>${e(r.txt)}</td><td style="color:var(--gray)">${e(r.note)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }else if(vhTab==='gen'){
+    h=sel+H('Genitori e testimoni')+`<div class="form-card"><ul style="margin:0;padding-left:20px;font-size:17px;line-height:1.8">${A('cerimonia').map(r=>`<li><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.testo)}</li>`).join('')}</ul></div>`;
+  }else if(vhTab==='contatti'){
+    h=sel+H('Contatti')+`<div class="form-card">${A('numeri').length?`<div style="${hd}">Numeri di riferimento</div>`+A('numeri').map(r=>`<div style="margin-bottom:6px"><b>${e(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${e(r.ruolo)})</span>`:''} · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a></div>`).join(''):''}${A('altri').length?`<div style="${hd};margin-top:18px">Altri fornitori coinvolti</div>`+A('altri').map(r=>`<div style="margin-bottom:6px"><b>${e(r.nome)}</b> <span style="color:var(--gray)">(${e(r.cat)})</span>${r.tel?` · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a>`:''}</div>`).join(''):''}</div>`;
+  }else if(vhTab==='tec'){
+    h=sel+H('Scheda tecnica')+`<div class="form-card">${A('tecnica').map(r=>`<div style="margin-bottom:6px;font-size:17px"><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.valore)}</div>`).join('')}</div>`;
+  }
+  box.innerHTML=h;
 }
 function scSafe(n,f){return async function(...a){try{return await f.apply(this,a);}catch(e){console.error(n,e);alert('Operazione non riuscita ('+n+'): '+(e&&e.message?e.message:e)+(/permission/i.test(String(e&&e.message))?'\n\nProbabile problema con le regole di sicurezza Firebase.':''));}};}
 // ── SCHEDE FORNITORI + calendario disponibilità ──
@@ -5251,6 +5285,39 @@ function startSchede(){
   if(schedeUnsub){try{schedeUnsub();}catch(_){}}
   schedeUnsub=onValue(ref(db,'schede'),(sn)=>{schede=sn.exists()?sn.val():{};renderSchede();if(CW_ID)renderVendors();},(e)=>{console.error('schede',e);});
 }
+
+// aggiornamento automatico dei dati già pubblicati ai fornitori
+let vfLoaded=new Set(),vfTimer=null,vfBusy=false;
+function vfNorm(o){
+  if(Array.isArray(o)){const a=o.map(vfNorm).filter(x=>x!==undefined);return a.length?a:undefined;}
+  if(o&&typeof o==='object'){const r={};Object.keys(o).sort().forEach(k=>{const v=vfNorm(o[k]);if(v!==undefined)r[k]=v;});return Object.keys(r).length?r:undefined;}
+  if(o===null||o===undefined||o==='')return undefined;
+  return o;
+}
+function vfKey(snap){const c=Object.assign({},snap);delete c.pubAt;return JSON.stringify(vfNorm(c)||{});}
+window.vfAuto=function(k){
+  if(!IS_ADMIN||!CW_ID)return;
+  vfLoaded.add(k);
+  if(!['v','t','n','l'].every(x=>vfLoaded.has(x)))return;
+  clearTimeout(vfTimer);vfTimer=setTimeout(vfAutoRun,2500);
+};
+async function vfAutoRun(){
+  if(!IS_ADMIN||!CW_ID||!CW_DATA)return;
+  if(vfBusy){clearTimeout(vfTimer);vfTimer=setTimeout(vfAutoRun,2500);return;}
+  vfBusy=true;
+  try{
+    const wid=CW_ID;
+    for(const [vid,v] of Object.entries(vendors||{})){
+      if(!v.pubAt||!v.scheda||!schede[v.scheda])continue;
+      const snap=vfSnapshot(vid,v);
+      const cur=await get(ref(db,`matrimoni/${wid}/forn/${v.scheda}`));
+      if(wid!==CW_ID)return;
+      if(cur.exists()&&vfKey(cur.val())===vfKey(snap))continue;
+      await vfPublish(vid);
+    }
+  }catch(e){console.warn('auto-pubblicazione',e);}
+  finally{vfBusy=false;}
+}
 // ── ACCESSO FORNITORI: dati del matrimonio pubblicati per fornitore ──
 const VIS_KEYS=[['indirizzi','Indirizzi della giornata'],['tratte','Tragitti (da → a)'],['genitori','Genitori e testimoni'],['timeline','La sua parte di Timeline'],['numeri','Numeri di riferimento'],['altri','Altri fornitori coinvolti']];
 function visDef(cat){const all=/fotograf|video/i.test(cat||'');return{indirizzi:true,tratte:true,genitori:all,timeline:true,numeri:true,altri:true};}
@@ -5308,28 +5375,6 @@ window.vfPubAll=scSafe('vfPubAll',async function(){
 let vhSubs={},vhForn={};
 function vhWatch(){
   Object.keys(vhWeds).forEach(wid=>{if(vhSubs[wid])return;vhSubs[wid]=onValue(ref(db,`matrimoni/${wid}/forn/${VID}`),(sn)=>{vhForn[wid]=sn.exists()?sn.val():null;renderVendorHome();},()=>{vhForn[wid]=null;renderVendorHome();});});
-}
-function vhCards(){
-  const e=vEsc,hd="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:16px 0 6px";
-  const weds=Object.entries(vhWeds).sort((a,b)=>(a[1].data||'').localeCompare(b[1].data||''));
-  if(!weds.length)return '<p style="color:var(--gray);margin:0">Nessun matrimonio collegato per ora.</p>';
-  return weds.map(([wid,p])=>{
-    const f=vhForn[wid],x=schede[VID],st=scStatus(x,p.data),o=SC_ST[st];
-    const head=`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><div><div style="font-family:'Bodoni Moda',serif;font-size:26px">${e(wName(p,e))}</div><div style="color:var(--gray)">${e(p.data?dFmt(p.data):'')}</div></div><span style="padding:3px 10px;font-size:13px;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'disponibilità da verificare'}</span></div>`;
-    if(!f)return `<div class="form-card" style="margin-bottom:14px">${head}<p style="color:var(--gray);margin:14px 0 0">I dettagli non sono ancora stati condivisi.</p></div>`;
-    const A=k=>Array.isArray(f[k])?f[k]:Object.values(f[k]||{});
-    let h=head;
-    if(f.brief)h+=`<div style="${hd}">Brief</div><div style="white-space:pre-wrap">${e(f.brief)}</div>`;
-    if(f.tag)h+=`<div style="margin-top:8px">${e(f.tag).split(/[,\s]+/).filter(Boolean).map(t=>`<span class="badge b-gray" style="margin-right:4px">${t}</span>`).join('')}</div>`;
-    if(A('luoghi').length)h+=`<div style="${hd}">Indirizzi</div>`+A('luoghi').map(r=>`<div style="margin-bottom:4px"><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.ind)} <a href="${mapsQ(r.ind)}" target="_blank" rel="noopener" style="font-size:14px">📍 Maps</a> <a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.ind)}" target="_blank" rel="noopener" style="font-size:14px">🧭 Indicazioni</a></div>`).join('');
-    if(A('tratte').length)h+=`<div style="${hd}">Tragitti</div>`+A('tratte').map(r=>`<div>${e(r.da)} → ${e(r.a)}: <b>${e(r.min)}</b>${r.dai&&r.ai?` <a href="${dirUrl(r.dai,r.ai)}" target="_blank" rel="noopener" style="font-size:14px">🧭 Indicazioni</a>`:''}</div>`).join('');
-    if(A('timeline').length)h+=`<div style="${hd}">La tua parte di Timeline</div><div class="tw"><table><thead><tr><th>Orario</th><th>Evento</th><th>Note</th></tr></thead><tbody>${A('timeline').map(r=>`<tr><td style="white-space:nowrap"><b>${e(r.ora)}</b>${r.fine?' – '+e(r.fine):''}</td><td>${e(r.txt)}</td><td style="color:var(--gray)">${e(r.note)}</td></tr>`).join('')}</tbody></table></div>`;
-    if(A('cerimonia').length)h+=`<div style="${hd}">Genitori e testimoni</div><ul style="margin:0;padding-left:20px">${A('cerimonia').map(r=>`<li><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.testo)}</li>`).join('')}</ul>`;
-    if(A('numeri').length)h+=`<div style="${hd}">Numeri di riferimento</div>`+A('numeri').map(r=>`<span style="display:inline-block;margin:0 18px 4px 0"><b>${e(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${e(r.ruolo)})</span>`:''} <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a></span>`).join('');
-    if(A('altri').length)h+=`<div style="${hd}">Altri fornitori coinvolti</div>`+A('altri').map(r=>`<div><b>${e(r.nome)}</b> <span style="color:var(--gray)">(${e(r.cat)})</span>${r.tel?` · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a>`:''}</div>`).join('');
-    if(A('tecnica').length)h+=`<div style="${hd}">Scheda tecnica</div>`+A('tecnica').map(r=>`<div><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.valore)}</div>`).join('');
-    return `<div class="form-card" style="margin-bottom:14px">${h}</div>`;
-  }).join('');
 }
 window.scTabSet=function(t){scTabCur=t;renderSchede();};
 window.scPick=function(id){scOpen=id;renderSchede();};
