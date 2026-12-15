@@ -434,6 +434,12 @@ tr.b-vendor{cursor:pointer}
 .guest-tw tr:hover .btn-icon{opacity:1}
 .form-card.collapsed .form-grid{display:none}
 .fold.collapsed>*:not(h4){display:none!important}
+#vendor-form-card.collapsed details{display:none}
+#vendors-groups th{padding:8px 10px!important;font-size:12px!important;letter-spacing:1.2px!important}
+#vendors-groups td:nth-child(2),#vendors-groups th:nth-child(2){min-width:140px}
+#vendors-groups th{white-space:normal!important}
+#vendors-groups th:nth-child(4),#vendors-groups th:nth-child(5){padding-left:4px!important;padding-right:4px!important}
+#vendors-groups td{padding-top:10px!important;padding-bottom:10px!important}
 .fold.collapsed h4{margin-bottom:0!important;padding-bottom:0;border-bottom:none}
 #ag-tel>h4{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
 #ag-tel>h4::after{content:'+';color:var(--gold);font-size:24px;line-height:1;transition:transform .3s;transform:rotate(45deg)}
@@ -1257,9 +1263,20 @@ input,select,textarea{font-size:16px}
 
       <!-- FORNITORI -->
       <div id="view-fornitori" class="view-panel fade-in" style="display:none">
+        <div class="form-card" id="rif-box" style="margin-bottom:16px">
+          <h4 style="margin-bottom:10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Numeri di riferimento</h4>
+          <div id="rif-list" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"></div>
+        </div>
         <div class="form-card admin-only collapsed" id="vendor-form-card">
           <h4 class="toggle-card" onclick="document.getElementById('vendor-form-card').classList.toggle('collapsed')"><span data-t="add_vendor">Aggiungi Fornitore</span><span class="plus">+</span></h4>
           <div class="form-grid">
+            <div class="ig"><label>Categoria</label><select id="qa-cat"></select></div>
+            <div class="ig"><label>Ruolo / microcategoria</label><input id="qa-ruolo" placeholder="es. Musica aperitivo, Fotografo"></div>
+            <div class="ig"><label>Nome persona / azienda</label><input id="qa-nome" placeholder="es. Studio Rossi" onkeydown="if(event.key==='Enter')quickAddVendor()"></div>
+            <div class="ig" style="align-self:end"><button class="btn-add" onclick="quickAddVendor()">+ Aggiungi fornitore</button></div>
+          </div>
+          <details style="margin-top:14px"><summary style="cursor:pointer;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray)">Scheda completa (importi, IVA, acconti, scadenze, note)</summary>
+          <div class="form-grid" style="margin-top:12px">
             <div class="ig"><label data-t="category">Categoria</label>
               <select id="f-cat">
                 <option>Location</option><option>Fotografo</option><option>Videomaker</option>
@@ -1290,23 +1307,10 @@ input,select,textarea{font-size:16px}
               </select></div>
             <div class="ig span2"><label data-t="notes">Note</label><input id="f-note" placeholder="Note aggiuntive..."></div>
             <div class="ig" style="align-self:end"><button class="btn-add" onclick="addVendor()" data-t="add_btn">+ Aggiungi</button></div>
-          </div>
+          </div></details>
         </div>
         <div id="vendor-summary" style="margin:0 0 14px"></div>
-        <div class="form-card" id="rif-box" style="margin-bottom:16px">
-          <h4 style="margin-bottom:10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Numeri di riferimento</h4>
-          <div id="rif-list" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"></div>
-        </div>
-        <div class="form-card admin-only" style="margin-bottom:16px">
-          <div class="form-grid">
-            <div class="ig"><label>Categoria</label><select id="qa-cat"></select></div>
-            <div class="ig"><label>Ruolo / microcategoria</label><input id="qa-ruolo" placeholder="es. Musica aperitivo, Fotografo"></div>
-            <div class="ig"><label>Nome persona / azienda</label><input id="qa-nome" placeholder="es. Studio Rossi" onkeydown="if(event.key==='Enter')quickAddVendor()"></div>
-            <div class="ig" style="align-self:end"><button class="btn-add" onclick="quickAddVendor()">+ Aggiungi fornitore</button></div>
-          </div>
-        </div>
         <div class="admin-only" id="vendor-export" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px">
-          <span style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--gray)">Esporta questa scheda</span>
           <button class="btn-sm" onclick="exportVendorsPDF()">Stampa / PDF</button>
           <button class="btn-sm" onclick="exportVendorsXLS()">Esporta Excel</button>
           <button class="btn-sm" onclick="exportVendorsCSV()">Esporta CSV</button>
