@@ -435,9 +435,9 @@ tr.b-vendor{cursor:pointer}
 .form-card.collapsed .form-grid{display:none}
 .fold.collapsed>*:not(h4){display:none!important}
 .fold.collapsed h4{margin-bottom:0!important;padding-bottom:0;border-bottom:none}
-#ag-tel>h4,#ag-rif>h4{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
-#ag-tel>h4::after,#ag-rif>h4::after{content:'+';color:var(--gold);font-size:24px;line-height:1;transition:transform .3s;transform:rotate(45deg)}
-#ag-tel.collapsed>h4::after,#ag-rif.collapsed>h4::after{transform:rotate(0)}
+#ag-tel>h4{cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+#ag-tel>h4::after{content:'+';color:var(--gold);font-size:24px;line-height:1;transition:transform .3s;transform:rotate(45deg)}
+#ag-tel.collapsed>h4::after{transform:rotate(0)}
 .fold>.form-grid{margin-top:14px}
 .form-card.collapsed h4{margin-bottom:0;padding-bottom:0;border-bottom:none}
 .form-card.collapsed .toggle-card .plus{transform:rotate(0)}
@@ -1471,6 +1471,7 @@ input,select,textarea{font-size:16px}
         <div id="empty-schede" class="empty-state" style="display:none"><div class="ei">▤</div><p>Nessuna scheda fornitore</p></div>
       </div>
       <div id="view-agenda" class="view-panel fade-in" style="display:none">
+        <div class="form-card" id="ag-rif" style="margin-bottom:18px"></div>
         <div class="form-card admin-only fold collapsed" id="ag-new" style="margin-bottom:18px">
           <h4 class="toggle-card" onclick="document.getElementById('ag-new').classList.toggle('collapsed')" style="margin:0;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)"><span>Nuovo appuntamento o scadenza</span><span class="plus">+</span></h4>
           <div class="form-grid" style="margin-top:14px">
@@ -1500,7 +1501,6 @@ input,select,textarea{font-size:16px}
         <div id="agenda-list"></div>
         <div id="empty-agenda" class="empty-state" style="display:none"><div class="ei">▦</div><p>Nessun appuntamento in agenda</p></div>
         <div class="form-card admin-only fold collapsed" id="ag-tel" style="margin-top:28px;margin-bottom:10px" onclick="if(event.target.closest('h4'))this.classList.toggle('collapsed')"></div>
-        <div class="form-card fold collapsed" id="ag-rif" style="margin-bottom:10px;display:none" onclick="if(event.target.closest('h4'))this.classList.toggle('collapsed')"></div>
       </div>
       <div id="view-checklist" class="view-panel fade-in" style="display:none">
         <div class="stats-bar wide" id="cl-stats"></div>
@@ -4828,7 +4828,7 @@ function renderAgenda(){
   if(tb&&A){const i2='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;width:190px';tb.innerHTML=`<h4 style="margin:0 0 10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Telefoni per i messaggi WhatsApp</h4><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center"><label style="font-size:13px;color:var(--gray)">${vEsc((CW_DATA&&CW_DATA.nome1)||'Sposo/a 1')}<br><input value="${vEsc(telSposi.t1||'')}" placeholder="+39 333 1234567" onchange="telSposiSet('t1',this.value)" style="${i2}"></label>${CW_DATA&&CW_DATA.nome2?`<label style="font-size:13px;color:var(--gray)">${vEsc(CW_DATA.nome2)}<br><input value="${vEsc(telSposi.t2||'')}" placeholder="+39 333 1234567" onchange="telSposiSet('t2',this.value)" style="${i2}"></label>`:''}</div>`;}
   // numeri di riferimento (copia di quelli della scheda Fornitori)
   const rb=document.getElementById('ag-rif');
-  if(rb){const rf=Object.values(numeriRif||{}).map(rifResolve).filter(r=>r.tel||r.nome);rb.style.display=rf.length?'':'none';rb.innerHTML=rf.length?`<h4 style="margin:0 0 10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Numeri di riferimento per l'evento</h4><div style="display:flex;gap:10px;flex-wrap:wrap">${rf.map(r=>`<span style="border:1px solid var(--gray-l);padding:6px 12px"><b>${vEsc(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${vEsc(r.ruolo)})</span>`:''} · <a href="tel:${vEsc(r.tel)}" style="color:inherit">${vEsc(r.tel)}</a></span>`).join('')}</div>`:'';}
+  if(rb){const rf=Object.values(numeriRif||{}).map(rifResolve).filter(r=>r.tel||r.nome);rb.style.display=(rf.length||A)?'':'none';rb.innerHTML=(rf.length||A)?`<h4 style="margin:0 0 10px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Numeri di riferimento per l'evento</h4><div style="display:flex;gap:10px;flex-wrap:wrap">${rf.map(r=>`<span style="border:1px solid var(--gray-l);padding:6px 12px"><b>${vEsc(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${vEsc(r.ruolo)})</span>`:''} · <a href="tel:${vEsc(r.tel)}" style="color:inherit">${vEsc(r.tel)}</a></span>`).join('')||`<span style="color:var(--gray);font-size:15px">Nessun numero inserito. Aggiungili nella scheda <a onclick="showView('fornitori')" style="cursor:pointer;text-decoration:underline">Fornitori</a>.</span>`}</div>`:'';}
   const all=Object.values(agenda||{}).filter(a=>a&&a.data);
   const nTodo=all.filter(a=>!a.fatto).length,nScad=all.filter(a=>!a.fatto&&a.tipo==='Scadenza'&&agDt(a)<new Date(new Date().setHours(0,0,0,0))).length;
   document.getElementById('ag-summary').innerHTML=all.length?`<span style="font-size:15px;color:var(--gray)">${all.length} voci · ${nTodo} da fare${nScad?` · <b style="color:var(--red)">${nScad} scadute</b>`:''}</span>`:'';
@@ -4836,23 +4836,21 @@ function renderAgenda(){
   document.getElementById('empty-agenda').style.display=all.length?'none':'block';
   const inp='font-family:inherit;font-size:16px;padding:5px 7px;border:1px solid var(--gray-l);background:transparent';
   const MODS=['Di persona','Video call','Telefono','Sopralluogo','Altro'];
-  box.innerHTML=items.map(([id,a])=>{
-    const past=agDt(a)<new Date(new Date().setHours(0,0,0,0)),vn=agVendor(a),st=agStato(a),tipo=a.tipo||'Appuntamento';
-    return `<div class="form-card" style="margin-bottom:10px;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;${a.fatto?'opacity:.55':''}${tipo==='Scadenza'&&!a.fatto?';border-left:3px solid var(--gold)':''}">
-      ${A?`<input type="checkbox" ${a.fatto?'checked':''} onchange="agSet('${id}','fatto',this.checked)" title="Fatto" style="width:22px;height:22px;margin-top:4px;cursor:pointer">`:''}
-      <div style="min-width:150px"><div style="font-family:'Bodoni Moda',serif;font-size:19px">${vEsc(agFmt(a.data))}</div><div style="color:var(--gold);font-size:16px">${vEsc(a.ora||'Tutto il giorno')}</div><div style="font-size:14px;color:${st.c};margin-top:2px">${st.t}</div></div>
-      <div style="flex:1;min-width:230px">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="badge ${tipo==='Scadenza'?'b-gold':'b-gray'}">${vEsc(tipo)}</span>${a.modalita&&tipo!=='Scadenza'?`<span class="badge b-teal">${vEsc(a.modalita)}</span>`:''}</div>
-        <div style="font-size:18px;font-weight:600">${vEsc(a.titolo||'Appuntamento')}</div>
-        ${vn.nome?`<div style="margin-top:4px">${vEsc(vn.nome)}${vn.cat?` <span style="color:var(--gray);font-size:14px">· ${vEsc(vn.cat)}</span>`:''}</div>`:''}
-        ${agView(a,vn)}
-        ${A?`<div class="ag-edit" id="age-${id}" style="display:${agOpen.has(id)?'block':'none'};margin-top:10px;padding-top:10px;border-top:1px solid var(--gray-l)"><input value="${vEsc(a.titolo)}" onchange="agSet('${id}','titolo',this.value)" style="${inp};width:100%;box-sizing:border-box;font-weight:600"><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="date" value="${vEsc(a.data)}" onchange="agSet('${id}','data',this.value)" style="${inp}"><input type="time" value="${vEsc(a.ora||'')}" onchange="agSet('${id}','ora',this.value)" style="${inp}"><select onchange="agSet('${id}','tipo',this.value)" style="${inp}"><option${tipo==='Appuntamento'?' selected':''}>Appuntamento</option><option${tipo==='Scadenza'?' selected':''}>Scadenza</option></select><select onchange="agSet('${id}','modalita',this.value)" style="${inp}">${MODS.map(m=>`<option${(a.modalita||'Di persona')===m?' selected':''}>${m}</option>`).join('')}</select></div>
-          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input value="${vEsc(a.luogo||'')}" placeholder="Luogo" onchange="agSet('${id}','luogo',this.value)" style="${inp};flex:1;min-width:140px">${a.luogo?`<a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener" style="align-self:center;font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div><input value="${vEsc(a.link||'')}" placeholder="Link della call (Zoom, Meet…)" onchange="agSet('${id}','link',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px"><input value="${vEsc(a.note||'')}" placeholder="Note" onchange="agSet('${id}','note',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px"></div>`:''}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-        <a class="btn-sm" href="${agCalUrl(a,vn.nome)}" target="_blank" rel="noopener" style="text-decoration:none">+ Aggiungi al calendario</a>
-        ${A?`<button class="btn-sm" onclick="agEd('${id}')">✎ Modifica</button><button class="btn-sm" onclick="waOpen('${id}','conferma')">💬 WhatsApp</button><button class="btn-icon" onclick="agDel('${id}')" title="Rimuovi">✕</button>`:''}
-      </div></div>`;}).join('')||(all.length?'<p style="color:var(--gray)">Nessuna voce con questi filtri.</p>':'');
+  const th='style="text-align:left;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray);font-weight:500;padding:8px 10px;border-bottom:1px solid #111;white-space:nowrap"';
+  const tdb='padding:12px 10px;vertical-align:top;border-bottom:1px dashed var(--gray-l);';
+  const rowsHtml=items.map(([id,a])=>{
+    const vn=agVendor(a),st=agStato(a),tipo=a.tipo||'Appuntamento';
+    const main=`<tr style="${a.fatto?'opacity:.55':''}">
+      <td style="${tdb}">${A?`<input type="checkbox" ${a.fatto?'checked':''} onchange="agSet('${id}','fatto',this.checked)" title="Fatto" style="width:20px;height:20px;cursor:pointer">`:''}</td>
+      <td style="${tdb}white-space:nowrap"><div style="font-family:'Bodoni Moda',serif;font-size:18px">${vEsc(agFmt(a.data))}</div><div style="color:var(--gold);font-size:15px">${vEsc(a.ora||'Tutto il giorno')}</div><div style="font-size:14px;color:${st.c}">${st.t}</div></td>
+      <td style="${tdb}">${vn.nome?`<div>${vEsc(vn.nome)}</div><div style="color:var(--gray);font-size:14px">${vEsc(vn.cat||'')}</div>`:'<span style="color:var(--gray)">—</span>'}</td>
+      <td style="${tdb}"><span class="badge ${tipo==='Scadenza'?'b-gold':'b-gray'}">${vEsc(tipo)}</span>${a.modalita&&tipo!=='Scadenza'?`<div style="margin-top:4px"><span class="badge b-teal">${vEsc(a.modalita)}</span></div>`:''}</td>
+      <td style="${tdb}min-width:200px"><div style="font-size:17px;font-weight:600">${vEsc(a.titolo||'Appuntamento')}</div>${agView(a,vn)}</td>
+      <td style="${tdb}white-space:nowrap;text-align:right"><a class="btn-sm" href="${agCalUrl(a,vn.nome)}" target="_blank" rel="noopener" style="text-decoration:none" title="Aggiungi al calendario">📅</a>${A?` <button class="btn-sm" onclick="waOpen('${id}','conferma')" title="WhatsApp">💬</button> <button class="btn-sm" onclick="agEd('${id}')">Modifica</button> <button class="btn-icon" onclick="agDel('${id}')" title="Rimuovi">✕</button>`:''}</td></tr>`;
+    const ed=A?`<tr id="age-${id}" style="display:${agOpen.has(id)?'table-row':'none'}"><td></td><td colspan="5" style="padding:4px 10px 16px;border-bottom:1px dashed var(--gray-l)"><div style="max-width:760px"><input value="${vEsc(a.titolo)}" onchange="agSet('${id}','titolo',this.value)" style="${inp};width:100%;box-sizing:border-box;font-weight:600"><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input type="date" value="${vEsc(a.data)}" onchange="agSet('${id}','data',this.value)" style="${inp}"><input type="time" value="${vEsc(a.ora||'')}" onchange="agSet('${id}','ora',this.value)" style="${inp}"><select onchange="agSet('${id}','tipo',this.value)" style="${inp}"><option${tipo==='Appuntamento'?' selected':''}>Appuntamento</option><option${tipo==='Scadenza'?' selected':''}>Scadenza</option></select><select onchange="agSet('${id}','modalita',this.value)" style="${inp}">${MODS.map(m=>`<option${(a.modalita||'Di persona')===m?' selected':''}>${m}</option>`).join('')}</select></div>
+          <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><input value="${vEsc(a.luogo||'')}" placeholder="Luogo" onchange="agSet('${id}','luogo',this.value)" style="${inp};flex:1;min-width:140px">${a.luogo?`<a href="${mapsQ(a.luogo)}" target="_blank" rel="noopener" style="align-self:center;font-size:14px;white-space:nowrap">📍 Maps</a>`:''}</div><input value="${vEsc(a.link||'')}" placeholder="Link della call (Zoom, Meet…)" onchange="agSet('${id}','link',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px"><input value="${vEsc(a.note||'')}" placeholder="Note" onchange="agSet('${id}','note',this.value)" style="${inp};width:100%;box-sizing:border-box;margin-top:6px"></div></td></tr>`:'';
+    return main+ed;}).join('');
+  box.innerHTML=rowsHtml?`<div class="tw"><table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}></th><th ${th}>Data e ora</th><th ${th}>Fornitore</th><th ${th}>Tipo</th><th ${th}>Titolo / Note</th><th ${th}></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`:(all.length?'<p style="color:var(--gray)">Nessuna voce con questi filtri.</p>':'');
   if(LANG!=='it')applyI18nDom();
   if(document.getElementById('dash-summary')&&document.getElementById('view-dashboard')&&document.getElementById('view-dashboard').style.display!=='none')renderDashboard();
 }
