@@ -434,6 +434,7 @@ tr.b-vendor{cursor:pointer}
 .guest-tw tr:hover .btn-icon{opacity:1}
 .form-card.collapsed .form-grid{display:none}
 .fold.collapsed>*:not(h4){display:none!important}
+@media(max-width:900px){.sc-grid{grid-template-columns:1fr!important}}
 #vendor-form-card.collapsed details{display:none}
 #vendors-groups th{padding:8px 10px!important;font-size:12px!important;letter-spacing:1.2px!important}
 #vendors-groups td:nth-child(2),#vendors-groups th:nth-child(2){min-width:140px}
@@ -1452,6 +1453,14 @@ input,select,textarea{font-size:16px}
       <!-- CHECKLIST (admin only) -->
       <div id="view-vendor" class="view-panel fade-in" style="display:none"><div id="vendor-home"></div></div>
       <div id="view-schede" class="view-panel fade-in" style="display:none">
+        <div style="margin-bottom:16px"><div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Database parallelo</div><h2 style="font-family:'Bodoni Moda',serif;font-weight:400;font-size:34px;margin:2px 0 4px">Fornitori</h2><p style="margin:0;color:var(--gray);font-size:16px">Calendario libero/occupato per ogni fornitore con cui lavori, indipendente dai singoli matrimoni.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--gray-l);padding-bottom:14px">
+          <button class="btn-add" id="sc-tab-single" onclick="scTabSet('single')">Calendario singolo</button>
+          <button class="btn-sm" id="sc-tab-comp" onclick="scTabSet('comp')">Comparazioni</button>
+          <span style="flex:1"></span>
+          <button class="btn-sm" onclick="exportSchedePDF()">Stampa / PDF</button>
+        </div>
+        <div id="sc-pane-comp" style="display:none">
         <div class="form-card" style="margin-bottom:16px">
           <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Incrocia disponibilità</h4>
           <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px">
@@ -1461,18 +1470,22 @@ input,select,textarea{font-size:16px}
           </div>
           <div id="sc-cross"></div>
         </div>
-        <div class="form-card" style="margin-bottom:16px">
-          <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Nuova scheda fornitore</h4>
-          <div class="form-grid">
-            <div class="ig"><label>Categoria</label><select id="sc-cat"></select></div>
-            <div class="ig"><label>Ruolo / microcategoria</label><input id="sc-ruolo"></div>
-            <div class="ig"><label>Nome persona / azienda</label><input id="sc-nome" onkeydown="if(event.key==='Enter')scAdd()"></div>
-            <div class="ig" style="align-self:end"><button class="btn-add" onclick="scAdd()">+ Aggiungi scheda</button></div>
-          </div>
-          <button class="btn-sm" style="margin-top:12px" onclick="scImport()">Crea le schede dai fornitori di questo matrimonio</button>
         </div>
-        <div id="sc-list"></div>
-        <div id="empty-schede" class="empty-state" style="display:none"><div class="ei">▤</div><p>Nessuna scheda fornitore</p></div>
+        <div id="sc-pane-single" style="display:grid;grid-template-columns:minmax(220px,280px) 1fr;gap:20px;align-items:start" class="sc-grid">
+          <div>
+            <details class="form-card" style="margin-bottom:12px;padding:12px 14px"><summary style="cursor:pointer;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)">+ Nuova scheda</summary>
+              <div style="margin-top:12px;display:grid;gap:8px">
+                <div class="ig"><label>Categoria</label><select id="sc-cat"></select></div>
+                <div class="ig"><label>Ruolo / microcategoria</label><input id="sc-ruolo"></div>
+                <div class="ig"><label>Nome persona / azienda</label><input id="sc-nome" onkeydown="if(event.key==='Enter')scAdd()"></div>
+                <button class="btn-add" onclick="scAdd()">+ Aggiungi scheda</button>
+                <button class="btn-sm" onclick="scImport()">Crea le schede dai fornitori di questo matrimonio</button>
+              </div></details>
+            <div id="sc-side"></div>
+            <div id="empty-schede" class="empty-state" style="display:none"><div class="ei">▤</div><p>Nessuna scheda fornitore</p></div>
+          </div>
+          <div id="sc-detail"></div>
+        </div>
       </div>
       <div id="view-agenda" class="view-panel fade-in" style="display:none">
         <div class="form-card" id="ag-rif" style="margin-bottom:18px"></div>
@@ -5085,7 +5098,7 @@ window.exportTransPDF=function(){
 };
 
 
-window.scInvite=async function(id){
+window.scInvite=scSafe('scInvite',async function(id){
   const x=schede[id];if(!x)return;
   const em=(x.email||'').trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){alert('Inserisci prima una email valida nella scheda (campo Email).');return;}
@@ -5104,7 +5117,7 @@ window.scInvite=async function(id){
     await set(ref(db,`schede/${id}/uid`),uc.user.uid);
     alert(ok?`Accesso creato. Ho inviato un'email a ${em} per scegliere la password (anche spam).`:`Accesso creato ma l'email non è partita. Password temporanea: ${pw}`);
   }catch(e){alert(e.code==='auth/email-already-in-use'?'Questa email ha già un account (è già usata da sposi o da un altro fornitore).':'Errore: '+e.message);}
-};
+});
 let vhWeds={};
 window.loadVendorHome=function(){
   showView('vendor');
@@ -5129,6 +5142,7 @@ function renderVendorHome(){
   <div class="form-card" style="margin-bottom:16px"><h4 style="margin:0 0 6px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Le mie disponibilità</h4><p style="margin:0 0 12px;color:var(--gray);font-size:15px">Clicca un giorno per segnarlo: Libero → Non disponibile → In attesa di risposta → vuoto. Segna i giorni in cui sei occupato.</p>${scCalHtml(VID,x)}</div>
   <div class="form-card"><h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Matrimoni a cui sei collegato</h4>${weds.length?`<div class="tw"><table><thead><tr><th>Matrimonio</th><th>Data</th><th>La tua disponibilità</th></tr></thead><tbody>${weds.map(([w,p])=>{const st=scStatus(x,p.data),o=SC_ST[st];return `<tr><td>${vEsc(wName(p,vEsc))}</td><td>${vEsc(p.data?dFmt(p.data):'')}</td><td><span style="padding:3px 10px;font-size:13px;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'da verificare'}</span></td></tr>`;}).join('')}</tbody></table></div>`:'<p style="color:var(--gray);margin:0">Nessun matrimonio collegato per ora.</p>'}</div>`;
 }
+function scSafe(n,f){return async function(...a){try{return await f.apply(this,a);}catch(e){console.error(n,e);alert('Operazione non riuscita ('+n+'): '+(e&&e.message?e.message:e)+(/permission/i.test(String(e&&e.message))?'\n\nProbabile problema con le regole di sicurezza Firebase.':''));}};}
 // ── SCHEDE FORNITORI + calendario disponibilità ──
 const SC_ST={l:{t:'Libero',c:'#2e7d4f',bg:'#e3f1e8'},n:{t:'Non disponibile',c:'#b0302e',bg:'#f6e0df'},a:{t:'In attesa',c:'#a06a00',bg:'#fbefcf'}};
 const SC_MONTHS=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -5144,7 +5158,7 @@ function scChip(v){
 window.scFillSel=function(id,cur){const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">— nessuna —</option>'+Object.entries(schede).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([i,x])=>`<option value="${i}"${i===cur?' selected':''}>${vEsc(x.cat||'')} — ${vEsc(x.nome)}</option>`).join('');};
 function renderSchede(){
   if(IS_VENDOR){renderVendorHome();return;}
-  const list=document.getElementById('sc-list');if(!list)return;
+  const list=document.getElementById('sc-detail');if(!list)return;
   const catHtml=document.getElementById('f-cat').innerHTML;
   const sc=document.getElementById('sc-cat');if(sc&&!sc.options.length)sc.innerHTML=catHtml;
   const entries=Object.entries(schede||{});
@@ -5165,23 +5179,46 @@ function renderSchede(){
     }
   }
   cross.innerHTML=!scDate?'<p style="color:var(--gray);margin:0">Scegli una data per vedere chi è libero.</p>':sum+(vis.length?`<div class="tw"><table><thead><tr><th style="width:36px"></th><th>Categoria</th><th>Fornitore</th><th>Disponibilità</th></tr></thead><tbody>${vis.map(([i,x])=>{const st=scStatus(x,scDate),o=SC_ST[st];return `<tr><td><input type="checkbox" ${scCmp.has(i)?'checked':''} onchange="scToggle('${i}',this.checked)" style="width:20px;height:20px"></td><td>${vEsc(x.cat||'')}${x.ruolo?` <span style="color:var(--gray);font-size:14px">· ${vEsc(x.ruolo)}</span>`:''}</td><td><b>${vEsc(x.nome)}</b></td><td><span style="padding:3px 10px;font-size:13px;letter-spacing:1px;text-transform:uppercase;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'da verificare'}</span></td></tr>`;}).join('')}</tbody></table></div>`:'<p style="color:var(--gray)">Nessuna scheda.</p>');
-  // schede
+  // schede: elenco laterale + dettaglio
   const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;box-sizing:border-box;width:100%';
   const sorted=entries.sort((a,b)=>(a[1].cat||'').localeCompare(b[1].cat||'')||(a[1].nome||'').localeCompare(b[1].nome||''));
-  list.innerHTML=sorted.map(([id,x])=>{
-    const open=scOpen===id;
-    return `<div class="form-card" style="margin-bottom:10px"><div style="display:flex;gap:12px;align-items:center;cursor:pointer;flex-wrap:wrap" onclick="scToggleOpen('${id}')"><span style="font-size:18px;width:18px">${open?'▾':'▸'}</span><div style="flex:1;min-width:200px"><div style="font-family:'Bodoni Moda',serif;font-size:20px">${vEsc(x.nome)}</div><div style="font-size:14px;color:var(--gray)">${vEsc(x.cat||'')}${x.ruolo?' · '+vEsc(x.ruolo):''}${x.contatto?' · '+vEsc(x.contatto):''}</div></div>${x.link?`<a href="${vEsc(x.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:14px">🔗 Portfolio</a>`:''}</div>
-    ${open?`<div style="margin-top:16px"><div class="form-grid" style="margin-bottom:14px">
-      <div class="ig"><label>Categoria</label><select onchange="scSet('${id}','cat',this.value)" style="${inp}">${catHtml.replace(`value="${vEsc(x.cat||'')}"`,`value="${vEsc(x.cat||'')}" selected`)}</select></div>
-      <div class="ig"><label>Ruolo / microcategoria</label><input value="${vEsc(x.ruolo||'')}" onchange="scSet('${id}','ruolo',this.value)" style="${inp}"></div>
-      <div class="ig"><label>Nome</label><input value="${vEsc(x.nome||'')}" onchange="scSet('${id}','nome',this.value)" style="${inp}"></div>
-      <div class="ig"><label>Contatto (telefono)</label><input value="${vEsc(x.contatto||'')}" onchange="scSet('${id}','contatto',this.value)" style="${inp}"></div>
-      <div class="ig"><label>Email</label><input type="email" value="${vEsc(x.email||'')}" onchange="scSet('${id}','email',this.value)" style="${inp}"></div>
-      <div class="ig span2"><label>Link (Google Drive, Dropbox, sito…)</label><input value="${vEsc(x.link||'')}" placeholder="incolla qui il link" onchange="scSet('${id}','link',this.value)" style="${inp}"></div>
-      <div class="ig span2"><label>Note</label><input value="${vEsc(x.note||'')}" onchange="scSet('${id}','note',this.value)" style="${inp}"></div></div>
-      <div style="margin:0 0 16px;padding:12px 14px;border:1px solid var(--gray-l);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="font-size:13px;letter-spacing:1.5px;text-transform:uppercase">Accesso al programma</b><span style="font-size:15px;color:${x.uid?'#2e7d4f':'var(--gray)'}">${x.uid?'✓ Accesso attivo':'Nessun accesso'}</span><button class="btn-sm" onclick="scInvite('${id}')">${x.uid?'Reinvia email per la password':'Invia accesso'}</button></div>
+  if((!scOpen||!schede[scOpen])&&sorted.length)scOpen=sorted[0][0];
+  const groups={};sorted.forEach(([id,x])=>{(groups[x.cat||'Altro']=groups[x.cat||'Altro']||[]).push([id,x]);});
+  document.getElementById('sc-side').innerHTML=Object.entries(groups).map(([c,arr])=>`<div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin:14px 0 6px">${vEsc(c)}</div>`+arr.map(([id,x])=>`<div onclick="scPick('${id}')" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;margin-bottom:6px;cursor:pointer;border:1px solid ${scOpen===id?'#111':'var(--gray-l)'};background:${scOpen===id?'#111':'transparent'};color:${scOpen===id?'#fff':'inherit'}"><span style="font-family:'Bodoni Moda',serif;font-size:17px">${vEsc(x.nome)}</span><span onclick="event.stopPropagation();scDel('${id}')" title="Elimina" style="opacity:.6;font-size:15px">✕</span></div>`).join('')).join('');
+  const x=schede[scOpen],id=scOpen;
+  if(!x){list.innerHTML='';}
+  else{
+    const soc=Array.isArray(x.social)?x.social:Object.values(x.social||{});
+    const vid=Array.isArray(x.video)?x.video:Object.values(x.video||{});
+    const lab='font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray);display:block;margin:0 0 4px';
+    list.innerHTML=`<div class="form-card">
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="ig"><label>Nome</label><input value="${vEsc(x.nome||'')}" onchange="scSet('${id}','nome',this.value)" style="${inp}"></div>
+        <div class="ig"><label>Categoria</label><select onchange="scSet('${id}','cat',this.value)" style="${inp}">${catHtml.replace(`<option>${vEsc(x.cat||'')}</option>`,`<option selected>${vEsc(x.cat||'')}</option>`)}</select></div>
+        <div class="ig"><label>Contatto (telefono)</label><input value="${vEsc(x.contatto||'')}" onchange="scSet('${id}','contatto',this.value)" style="${inp}"></div>
+        <div class="ig"><label>Ruolo / microcategoria</label><input value="${vEsc(x.ruolo||'')}" onchange="scSet('${id}','ruolo',this.value)" style="${inp}"></div>
+      </div>
+      <div style="margin:0 0 16px;padding:12px 14px;border:1px solid var(--gray-l)"><label style="${lab}">Email di accesso</label><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><input type="email" value="${vEsc(x.email||'')}" onchange="scSet('${id}','email',this.value)" style="${inp};max-width:360px"><span style="font-size:15px;color:${x.uid?'#2e7d4f':'var(--gray)'}">${x.uid?'✓ Accesso attivo':'Nessun accesso'}</span><button class="btn-sm" onclick="scInvite('${id}')">${x.uid?'Reinvia email per la password':'Invia accesso'}</button></div></div>
+      <div class="ig" style="margin-bottom:14px"><label style="${lab}">Sito internet</label><input value="${vEsc(x.link||'')}" placeholder="https://… (o link Google Drive, Dropbox)" onchange="scSet('${id}','link',this.value)" style="${inp}"></div>
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="ig"><label style="${lab}">Tag Instagram</label><input value="${vEsc(x.instagram||'')}" placeholder="@nomefornitore" onchange="scSet('${id}','instagram',this.value)" style="${inp}"></div>
+        <div class="ig"><label style="${lab}">Tag Facebook</label><input value="${vEsc(x.facebook||'')}" placeholder="@nomefornitore" onchange="scSet('${id}','facebook',this.value)" style="${inp}"></div>
+      </div>
+      <label style="${lab}">Profili social</label>
+      ${soc.map((p,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px"><input value="${vEsc(p.l||'')}" placeholder="Instagram" onchange="scArr('${id}','social',${i},'l',this.value)" style="${inp};max-width:150px"><input value="${vEsc(p.u||'')}" placeholder="https://…" onchange="scArr('${id}','social',${i},'u',this.value)" style="${inp}"><button class="btn-icon" onclick="scArrDel('${id}','social',${i})">✕</button></div>`).join('')}
+      <button class="btn-sm" style="margin-bottom:14px" onclick="scArrAdd('${id}','social')">+ Aggiungi profilo social</button>
+      <label style="${lab};margin-top:4px">Video dei lavori (link, max 3)</label>
+      ${vid.map((v,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px"><input value="${vEsc(v||'')}" placeholder="https://…" onchange="scArr('${id}','video',${i},null,this.value)" style="${inp}">${v?`<a href="${vEsc(v)}" target="_blank" rel="noopener" style="align-self:center;font-size:14px">▶</a>`:''}<button class="btn-icon" onclick="scArrDel('${id}','video',${i})">✕</button></div>`).join('')}
+      ${vid.length<3?`<button class="btn-sm" style="margin-bottom:14px" onclick="scArrAdd('${id}','video')">+ Aggiungi link video</button>`:''}
+      <div class="ig" style="margin:6px 0 18px"><label style="${lab}">Note</label><input value="${vEsc(x.note||'')}" onchange="scSet('${id}','note',this.value)" style="${inp}"></div>
       ${scCalHtml(id,x)}
-      <div style="margin-top:14px"><button class="btn-sm" onclick="scDel('${id}')">Elimina scheda</button></div></div>`:''}</div>`;}).join('');
+    </div>`;
+  }
+  const tc=scTabCur==='single';
+  document.getElementById('sc-pane-single').style.display=tc?'grid':'none';
+  document.getElementById('sc-pane-comp').style.display=tc?'none':'block';
+  document.getElementById('sc-tab-single').className=tc?'btn-add':'btn-sm';
+  document.getElementById('sc-tab-comp').className=tc?'btn-sm':'btn-add';
   if(LANG!=='it')applyI18nDom();
 }
 function scCalHtml(id,x){
@@ -5195,19 +5232,33 @@ function scCalHtml(id,x){
   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells}</div>
   <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--gray)"><span><b style="color:#2e7d4f">■</b> Libero</span><span><b style="color:#b0302e">■</b> Non disponibile</span><span><b style="color:#a06a00">■</b> In attesa di risposta</span><span>Clicca un giorno per cambiare stato</span></div></div>`;
 }
+
+let scTabCur='single';
+window.scTabSet=function(t){scTabCur=t;renderSchede();};
+window.scPick=function(id){scOpen=id;renderSchede();};
+function scList(x,k){const v=x&&x[k];return Array.isArray(v)?v.slice():Object.values(v||{});}
+window.scArr=scSafe('scArr',async function(id,k,i,f,v){const a=scList(schede[id],k);if(f){a[i]=Object.assign({},a[i],{[f]:v.trim()});}else a[i]=v.trim();await set(ref(db,`schede/${id}/${k}`),a);});
+window.scArrAdd=scSafe('scArrAdd',async function(id,k){const a=scList(schede[id],k);if(k==='video'&&a.length>=3)return;a.push(k==='social'?{l:'',u:''}:'');await set(ref(db,`schede/${id}/${k}`),a);});
+window.scArrDel=scSafe('scArrDel',async function(id,k,i){const a=scList(schede[id],k);a.splice(i,1);await set(ref(db,`schede/${id}/${k}`),a.length?a:null);});
+window.exportSchedePDF=function(){
+  const w=window.open('','_blank');if(!w)return;
+  const rows=Object.values(schede||{}).sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||(a.nome||'').localeCompare(b.nome||''));
+  const L=x=>vEsc(x||'');
+  w.document.write(`<html><head><meta charset="utf-8"><title>Fornitori</title><style>body{font-family:Georgia,serif;margin:26px;color:#1a1a1a}h1{font-size:22px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#666;border-bottom:1px solid #111;padding:6px}td{padding:6px;border-bottom:1px solid #ddd;vertical-align:top}</style></head><body><h1>Fornitori</h1><table><thead><tr><th>Categoria</th><th>Nome</th><th>Contatto</th><th>Email</th><th>Sito / Social</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${L(x.cat)}${x.ruolo?'<br>'+L(x.ruolo):''}</td><td><b>${L(x.nome)}</b></td><td>${L(x.contatto)}</td><td>${L(x.email)}</td><td>${L(x.link)}${x.instagram?'<br>IG '+L(x.instagram):''}${x.facebook?'<br>FB '+L(x.facebook):''}</td></tr>`).join('')}</tbody></table><script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
+  w.document.close();
+};
 window.scNav=function(d){scCal.m+=d;if(scCal.m<0){scCal.m=11;scCal.y--;}if(scCal.m>11){scCal.m=0;scCal.y++;}renderSchede();};
-window.scToggleOpen=function(id){scOpen=scOpen===id?null:id;renderSchede();};
 window.scToggle=function(id,on){if(on)scCmp.add(id);else scCmp.delete(id);renderSchede();};
-window.scCell=async function(id,k){const cur=scStatus(schede[id],k),nx={'':'l','l':'n','n':'a','a':''}[cur];await set(ref(db,`schede/${id}/disp/${k}`),nx||null);};
-window.scMonth=async function(id,val){const {y,m}=scCal,dim=new Date(y,m+1,0).getDate(),u={};for(let d=1;d<=dim;d++)u[scKey(y,m,d)]=val||null;await update(ref(db,`schede/${id}/disp`),u);};
-window.scSet=async function(id,f,v){await set(ref(db,`schede/${id}/${f}`),String(v).trim());};
-window.scDel=async function(id){if(!confirm('Eliminare questa scheda? I fornitori collegati nei matrimoni restano, ma perdono il collegamento.'))return;if(scOpen===id)scOpen=null;scCmp.delete(id);await remove(ref(db,`schede/${id}`));};
-window.scAdd=async function(){
+window.scCell=scSafe('scCell',async function(id,k){const cur=scStatus(schede[id],k),nx={'':'l','l':'n','n':'a','a':''}[cur];await set(ref(db,`schede/${id}/disp/${k}`),nx||null);});
+window.scMonth=scSafe('scMonth',async function(id,val){const {y,m}=scCal,dim=new Date(y,m+1,0).getDate(),u={};for(let d=1;d<=dim;d++)u[scKey(y,m,d)]=val||null;await update(ref(db,`schede/${id}/disp`),u);});
+window.scSet=scSafe('scSet',async function(id,f,v){await set(ref(db,`schede/${id}/${f}`),String(v).trim());});
+window.scDel=scSafe('scDel',async function(id){if(!confirm('Eliminare questa scheda? I fornitori collegati nei matrimoni restano, ma perdono il collegamento.'))return;if(scOpen===id)scOpen=null;scCmp.delete(id);await remove(ref(db,`schede/${id}`));});
+window.scAdd=scSafe('scAdd',async function(){
   const nome=document.getElementById('sc-nome').value.trim();if(!nome){alert('Nome obbligatorio');return;}
   const r=push(ref(db,'schede'));await set(r,{nome,cat:document.getElementById('sc-cat').value,ruolo:document.getElementById('sc-ruolo').value.trim(),contatto:'',email:'',link:'',note:''});
   document.getElementById('sc-nome').value='';document.getElementById('sc-ruolo').value='';scOpen=r.key;
-};
-window.scImport=async function(){
+});
+window.scImport=scSafe('scImport',async function(){
   const todo=Object.entries(vendors||{}).filter(([i,v])=>v.nome&&!(v.scheda&&schede[v.scheda]));
   if(!todo.length){alert('Tutti i fornitori di questo matrimonio hanno già una scheda.');return;}
   if(!confirm(`Creo ${todo.length} schede dai fornitori di questo matrimonio e le collego?`))return;
@@ -5218,7 +5269,7 @@ window.scImport=async function(){
     await set(ref(db,`matrimoni/${CW_ID}/fornitori/${vid}/scheda`),key);
     await set(ref(db,`schede/${key}/matrimoni/${CW_ID}`),true);
   }
-};
+});
 // ── Numeri di riferimento ──
 function rifResolve(r){
   if(r&&r.vid){const v=vendors[r.vid];if(v)return{nome:v.nome||'',ruolo:v.ruolo||v.cat||'',tel:v.contatto||'',linked:true};return{nome:'(fornitore eliminato)',ruolo:'',tel:'',linked:true};}
