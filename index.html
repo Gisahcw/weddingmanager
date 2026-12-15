@@ -744,6 +744,7 @@ input,select,textarea{font-size:16px}
       <p class="login-sub" id="login-sub">Accedi come</p>
       <button class="role-card" onclick="pickRole('planner')"><span class="role-t" id="role-planner-t">Wedding Planner</span><span class="role-d" id="role-planner-d">Gestisci i tuoi matrimoni</span></button>
       <button class="role-card" onclick="pickRole('sposi')"><span class="role-t" id="role-sposi-t">Sposi</span><span class="role-d" id="role-sposi-d">Il vostro matrimonio, passo dopo passo</span></button>
+      <button class="role-card" onclick="pickRole('fornitori')"><span class="role-t" id="role-forn-t">Fornitori</span><span class="role-d" id="role-forn-d">Il tuo calendario e le tue disponibilità</span></button>
     </div>
     <!-- step 2: credenziali -->
     <div id="login-step-cred" style="display:none">
@@ -890,6 +891,7 @@ input,select,textarea{font-size:16px}
       </select>
       <span class="admin-badge" id="role-badge" style="display:none">ADMIN</span>
       <span class="user-chip" id="user-chip"></span>
+      <button class="btn-logout" onclick="changeEmail()" id="btn-email" title="Cambia email" style="margin-right:8px">Email</button>
       <button class="btn-logout" onclick="changePwd()" id="btn-pwd" title="Cambia password" style="margin-right:8px">Password</button>
       <button class="btn-logout" onclick="doLogout()" id="btn-logout">Esci</button>
     </div>
@@ -899,7 +901,10 @@ input,select,textarea{font-size:16px}
   <div class="app-inner">
     <div class="sidebar">
       <div class="sidebar-section" id="sb-overview">PANORAMICA</div>
-      <nav class="sidebar-nav">
+      <nav class="sidebar-nav" id="vendor-nav" style="display:none">
+        <a onclick="showView('vendor')" data-view="vendor"><span class="icon">▤</span><span>Il mio calendario</span></a>
+      </nav>
+      <nav class="sidebar-nav" id="main-nav">
         <a onclick="showView('dashboard')" data-view="dashboard"><span class="icon">◈</span><span data-t="nav_dash">Dashboard</span></a>
         <a onclick="showView('ospiti')" data-view="ospiti"><span class="icon">♡</span><span data-t="nav_guests">Ospiti</span></a>
         <a onclick="showView('seating')" data-view="seating"><span class="icon">⊞</span><span data-t="nav_seating">Tavoli</span></a>
@@ -913,6 +918,7 @@ input,select,textarea{font-size:16px}
       <div class="sidebar-section admin-only-nav" id="sb-mgmt">GESTIONE</div>
       <nav class="sidebar-nav">
         <a onclick="showView('admin-weddings')" data-view="admin-weddings" class="admin-only-nav"><span class="icon">⬡</span><span data-t="nav_weddings">Matrimoni</span></a>
+        <a onclick="showView('schede')" data-view="schede" class="admin-only-nav"><span class="icon">▤</span><span>Schede fornitori</span></a>
         <a onclick="showView('archivio')" data-view="archivio" class="admin-only-nav"><span class="icon">◻</span><span data-t="nav_archive">Archivio</span></a>
       </nav>
     </div>
@@ -1434,6 +1440,30 @@ input,select,textarea{font-size:16px}
       </div>
 
       <!-- CHECKLIST (admin only) -->
+      <div id="view-vendor" class="view-panel fade-in" style="display:none"><div id="vendor-home"></div></div>
+      <div id="view-schede" class="view-panel fade-in" style="display:none">
+        <div class="form-card" style="margin-bottom:16px">
+          <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Incrocia disponibilità</h4>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px">
+            <div class="ig"><label>Data</label><input type="date" id="sc-date" onchange="scDate=this.value;renderSchede()"></div>
+            <div class="ig"><label>Categoria</label><select id="sc-fcat" onchange="scFcat=this.value;renderSchede()"></select></div>
+            <span style="font-size:13px;color:var(--gray);padding-bottom:10px">Spunta i fornitori che gli sposi stanno valutando per controllare se sono liberi nella stessa data.</span>
+          </div>
+          <div id="sc-cross"></div>
+        </div>
+        <div class="form-card" style="margin-bottom:16px">
+          <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Nuova scheda fornitore</h4>
+          <div class="form-grid">
+            <div class="ig"><label>Categoria</label><select id="sc-cat"></select></div>
+            <div class="ig"><label>Ruolo / microcategoria</label><input id="sc-ruolo"></div>
+            <div class="ig"><label>Nome persona / azienda</label><input id="sc-nome" onkeydown="if(event.key==='Enter')scAdd()"></div>
+            <div class="ig" style="align-self:end"><button class="btn-add" onclick="scAdd()">+ Aggiungi scheda</button></div>
+          </div>
+          <button class="btn-sm" style="margin-top:12px" onclick="scImport()">Crea le schede dai fornitori di questo matrimonio</button>
+        </div>
+        <div id="sc-list"></div>
+        <div id="empty-schede" class="empty-state" style="display:none"><div class="ei">▤</div><p>Nessuna scheda fornitore</p></div>
+      </div>
       <div id="view-agenda" class="view-panel fade-in" style="display:none">
         <div class="form-card admin-only" style="margin-bottom:18px">
           <h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold)">Nuovo appuntamento o scadenza</h4>
@@ -1588,6 +1618,7 @@ input,select,textarea{font-size:16px}
           <option>Flower Designer</option><option>Allestitore</option><option>Atelier sposa</option><option>Atelier sposo</option><option>Content creator</option><option>Fuochi d'artificio</option><option>Catering</option><option>Noleggio arredi</option><option>Service audio/luci</option><option>Altro</option>
         </select></div>
       <div class="ig"><label>Ruolo / microcategoria</label><input id="ev-ruolo"></div>
+      <div class="ig"><label>Scheda fornitore collegata</label><select id="ev-scheda"><option value="">— nessuna —</option></select></div>
       <div class="ig"><label>Nome Fornitore</label><input id="ev-nome"></div>
       <div class="ig"><label data-t="contact">Contatto</label><input id="ev-cont" placeholder="tel / email"></div>
       <div class="ig"><label>Importo (€)</label><input type="number" id="ev-imp" placeholder="0"></div>
@@ -1667,8 +1698,8 @@ input,select,textarea{font-size:16px}
 </div>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,sendPasswordResetEmail,reauthenticateWithCredential,EmailAuthProvider,verifyBeforeUpdateEmail} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getDatabase,ref,set,push,remove,onValue,get,update} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const FC={
@@ -1686,8 +1717,8 @@ const db=getDatabase(app);
 const ADMIN_UID="VcwNeVwESsOdR2Y2e0EGYOaiQO53";
 
 // ── STATE ──
-let CU=null,CW_ID=null,CW_DATA=null,IS_ADMIN=false;
-let numeriRif={},logistica={},agenda={},hotels={},pickups={},hotelPickup={},telSposi={};
+let CU=null,CW_ID=null,CW_DATA=null,IS_ADMIN=false,IS_VENDOR=false,VID=null;
+let numeriRif={},logistica={},agenda={},hotels={},pickups={},hotelPickup={},telSposi={},schede={};
 let guests={},budget={},vendors={},checklist={},timeline={},timelineB={},seatingCfg={tables:10,capacity:10};
 let LS=[],BL=[],VL=[],CL=[],TL=[];
 let moodboard={};
@@ -1830,6 +1861,7 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Email":"Email",
 "Password":"Password",
 "Password dimenticata o primo accesso?":"Forgot password or first login?",
 "Riceveranno un'email per scegliere la password.":"They will receive an email to choose their password.",
@@ -2053,6 +2085,7 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Email":"E-mail",
 "Password":"Mot de passe",
 "Password dimenticata o primo accesso?":"Mot de passe oublié ou première connexion ?",
 "Riceveranno un'email per scegliere la password.":"Ils recevront un e-mail pour choisir leur mot de passe.",
@@ -3030,7 +3063,7 @@ window.pickRole=function(r){
   document.getElementById('login-step-cred').style.display=r?'block':'none';
   document.getElementById('login-err').textContent='';
   if(r){
-    document.getElementById('login-role-label').textContent=r==='planner'?'Wedding Planner':pick(LANG,'Sposi','Couple');
+    document.getElementById('login-role-label').textContent=r==='planner'?'Wedding Planner':r==='fornitori'?pick(LANG,'Fornitori','Vendors'):pick(LANG,'Sposi','Couple');
     setTimeout(()=>document.getElementById('login-email').focus(),50);
   }
 };
@@ -3047,6 +3080,28 @@ window.forgotPwd=async function(){
   try{await sendPasswordResetEmail(auth,email);}catch(e){if(e.code==='auth/invalid-email'){er.textContent='Email non valida.';return;}}
   er.style.color='var(--green)';er.textContent='Se questa email è registrata, riceverai un messaggio con il link per scegliere la password. Controlla anche lo spam.';
 };
+window.changeEmail=function(){
+  if(!CU||!CU.email)return;
+  const st='font-family:inherit;font-size:16px;padding:9px;border:1px solid var(--gray-l);width:100%;box-sizing:border-box;margin-bottom:12px';
+  waShell(`<h3 style="margin:0 0 6px;font-family:'Bodoni Moda',serif;font-weight:400;font-size:22px">Cambia email</h3>
+   <p style="font-size:14px;color:var(--gray);margin:0 0 14px">Email attuale: <b>${vEsc(CU.email)}</b>. Ti mando un messaggio di conferma alla <b>nuova</b> email: il cambio avviene quando clicchi il link.</p>
+   <label style="font-size:13px;color:var(--gray)">Nuova email</label><input type="email" id="ce-new" placeholder="nuova@email.com" style="${st}">
+   <label style="font-size:13px;color:var(--gray)">Password attuale (per sicurezza)</label><input type="password" id="ce-pwd" style="${st}">
+   <div id="ce-err" style="color:var(--red);font-size:14px;min-height:18px;margin-bottom:8px"></div>
+   <div style="display:flex;gap:8px"><button class="btn-add" onclick="changeEmailGo()">Invia conferma</button><button class="btn-sm" onclick="waClose()">Annulla</button></div>`);
+};
+window.changeEmailGo=async function(){
+  const ne=document.getElementById('ce-new').value.trim(),pw=document.getElementById('ce-pwd').value,er=document.getElementById('ce-err');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ne)){er.textContent='Inserisci una email valida';return;}
+  if(!pw){er.textContent='Inserisci la password attuale';return;}
+  try{
+    await reauthenticateWithCredential(CU,EmailAuthProvider.credential(CU.email,pw));
+    await verifyBeforeUpdateEmail(CU,ne);
+    waClose();alert(`Ho inviato un'email di conferma a ${ne}.\n\nClicca il link nel messaggio: dopo, per accedere userai la nuova email (la password resta la stessa).`);
+  }catch(e){
+    er.textContent=(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential')?'Password attuale errata.':e.code==='auth/email-already-in-use'?'Questa email è già in uso.':e.code==='auth/operation-not-allowed'?'Operazione non abilitata in Firebase (vedi sotto).':'Errore: '+(e.code||e.message);
+  }
+};
 window.changePwd=async function(){
   const em=CU&&CU.email;if(!em){return;}
   if(!confirm(`Ti invio un'email a ${em} con il link per scegliere una nuova password. Procedo?`))return;
@@ -3061,14 +3116,16 @@ onAuthStateChanged(auth,async(user)=>{
     CU=user;
     const adminSnap=await get(ref(db,`admin/${user.uid}`));
     IS_ADMIN=adminSnap.exists();
-    if(LOGIN_ROLE&&((LOGIN_ROLE==='planner')!==IS_ADMIN)){
+    IS_VENDOR=false;VID=null;
+    if(!IS_ADMIN){try{const vs=await get(ref(db,`vendorUsers/${user.uid}`));if(vs.exists()){IS_VENDOR=true;VID=vs.val();}}catch(_){}}
+    const actualRole=IS_ADMIN?'planner':IS_VENDOR?'fornitori':'sposi';
+    if(LOGIN_ROLE&&LOGIN_ROLE!==actualRole){
       const wrongRole=LOGIN_ROLE;
       await signOut(auth);
       showScreen('s-login');
       pickRole(wrongRole);
-      document.getElementById('login-err').textContent=wrongRole==='planner'
-        ?(pick(LANG,'Questo account non è di tipo Wedding Planner.','This account is not a Wedding Planner account.'))
-        :(pick(LANG,'Questo è un account Wedding Planner: scegli "Wedding Planner".','This is a Wedding Planner account: choose "Wedding Planner".'));
+      const nm={planner:'Wedding Planner',sposi:'Sposi',fornitori:'Fornitori'};
+      document.getElementById('login-err').textContent=pick(LANG,`Questo account non è di tipo ${nm[wrongRole]}: scegli "${nm[actualRole]}".`,`This account is not a ${nm[wrongRole]} account: choose "${nm[actualRole]}".`);
       return;
     }
     LOGIN_ROLE=null;
@@ -3077,7 +3134,11 @@ onAuthStateChanged(auth,async(user)=>{
     document.getElementById('role-badge').style.display=IS_ADMIN?'inline':'none';
     document.querySelectorAll('.admin-only').forEach(el=>el.style.display=IS_ADMIN?'':'none');
     document.querySelectorAll('.admin-only-nav').forEach(el=>el.style.display=IS_ADMIN?'':'none');
+    document.getElementById('main-nav').style.display=IS_VENDOR?'none':'';
+    document.getElementById('vendor-nav').style.display=IS_VENDOR?'':'none';
+    ['sb-overview'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display=IS_VENDOR?'none':'';});
     if(IS_ADMIN){loadAdminWeddings();}
+    else if(IS_VENDOR){loadVendorHome();}
     else{
       const wSnap=await get(ref(db,'matrimoni'));
       if(wSnap.exists()){
@@ -3329,7 +3390,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};schede={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3376,7 +3437,8 @@ function loadWedding(wid,w){
   const L12=onValue(ref(db,`matrimoni/${wid}/pickups`),(s)=>{pickups=s.exists()?s.val():{};renderTrans();});
   const L13=onValue(ref(db,`matrimoni/${wid}/hotelPickup`),(s)=>{hotelPickup=s.exists()?s.val():{};renderTrans();});
   const L14=onValue(ref(db,`matrimoni/${agRoot()}/telSposi`),(s)=>{telSposi=s.exists()?s.val():{};renderAgenda();});
-  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14];
+  const L15=IS_ADMIN?onValue(ref(db,'schede'),(s)=>{schede=s.exists()?s.val():{};renderSchede();renderVendors();},()=>{}):()=>{};
+  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15];
   showView('dashboard');
 }
 
@@ -4657,7 +4719,7 @@ function renderVendors(){
       const chk=(f)=>canEdit?`<input type="checkbox" ${v[f]?'checked':''} onclick="event.stopPropagation()" onchange="updateVendorBool('${id}','${f}',this.checked)" style="width:20px;height:20px;cursor:pointer">`:(v[f]?'✓':'—');
       return `<tr${canEdit?` style="cursor:pointer" onclick="if(!['INPUT','SELECT','BUTTON','OPTION'].includes(event.target.tagName))openVendorEdit('${id}')"`:''}>
         <td style="font-size:15px;color:var(--gray)">${vEsc(v.ruolo||'—')}</td>
-        <td style="font-weight:500">${vEsc(v.nome)}</td>
+        <td style="font-weight:500">${vEsc(v.nome)}${scChip(v)}</td>
         <td style="font-size:15px">${vEsc(v.contatto||'—')}</td>
         <td style="text-align:center">${chk('contattato')}</td>
         <td style="text-align:center">${chk('prenotato')}</td>
@@ -5007,6 +5069,142 @@ window.exportTransPDF=function(){
   ${ps.map(p=>{const rs=rows.filter(r=>r['Pick-up']===p),f=rs[0];return `<h3>${vEsc(p)} — ${rs.reduce((a,r)=>a+r.Persone,0)} persone${f.Andata?' · andata '+vEsc(f.Andata):''}${f.Rientro?' · rientro '+vEsc(f.Rientro):''}</h3><table><thead><tr><th>Nucleo / Ospite</th><th>Pers.</th><th>Hotel</th><th>Telefono</th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${vEsc(r['Nucleo / Ospite'])}</b>${r.Persone>1?`<br><span style="color:#777">${vEsc(r.Ospiti)}</span>`:''}</td><td>${r.Persone}</td><td>${vEsc(r.Hotel)}</td><td>${vEsc(r.Telefono)}</td></tr>`).join('')}</tbody></table>`;}).join('')}
   <script>setTimeout(function(){window.print()},400)<\/script></body></html>`);
   w.document.close();
+};
+
+
+window.scInvite=async function(id){
+  const x=schede[id];if(!x)return;
+  const em=(x.email||'').trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){alert('Inserisci prima una email valida nella scheda (campo Email).');return;}
+  const a2=getAuth(getApps().some(a=>a.name==='creator')?getApp('creator'):initializeApp(FC,'creator'));
+  if(x.uid){
+    if(!confirm(`Invio a ${em} l'email per scegliere la password?`))return;
+    try{await sendPasswordResetEmail(a2,em);alert('Email inviata.');}catch(e){alert('Errore: '+e.message);}return;
+  }
+  if(!confirm(`Creo l'accesso per ${x.nome} con l'email ${em} e gli invio il link per scegliere la password?`))return;
+  try{
+    const pw=Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');
+    const uc=await createUserWithEmailAndPassword(a2,em,pw);
+    let ok=false;try{await sendPasswordResetEmail(a2,em);ok=true;}catch(_){}
+    try{await signOut(a2);}catch(_){}
+    await set(ref(db,`vendorUsers/${uc.user.uid}`),id);
+    await set(ref(db,`schede/${id}/uid`),uc.user.uid);
+    alert(ok?`Accesso creato. Ho inviato un'email a ${em} per scegliere la password (anche spam).`:`Accesso creato ma l'email non è partita. Password temporanea: ${pw}`);
+  }catch(e){alert(e.code==='auth/email-already-in-use'?'Questa email ha già un account (è già usata da sposi o da un altro fornitore).':'Errore: '+e.message);}
+};
+let vhWeds={};
+window.loadVendorHome=function(){
+  showView('vendor');
+  onValue(ref(db,`schede/${VID}`),async(snap)=>{
+    const x=snap.exists()?snap.val():null;schede=x?{[VID]:x}:{};
+    vhWeds={};
+    if(x&&x.matrimoni){for(const wid of Object.keys(x.matrimoni)){try{const p=await get(ref(db,`matrimoni/${wid}/pubblico`));if(p.exists())vhWeds[wid]=p.val();}catch(_){}}}
+    renderVendorHome();
+  },()=>{document.getElementById('vendor-home').innerHTML='<p>Non riesco a leggere la tua scheda. Contatta Gisa.</p>';});
+};
+function renderVendorHome(){
+  const box=document.getElementById('vendor-home');if(!box)return;
+  const x=schede[VID];if(!x){box.innerHTML='<p>Scheda non trovata. Contatta Gisa.</p>';return;}
+  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;box-sizing:border-box;width:100%';
+  const weds=Object.entries(vhWeds).sort((a,b)=>(a[1].data||'').localeCompare(b[1].data||''));
+  box.innerHTML=`<div class="form-card" style="margin-bottom:16px"><h3 style="font-family:'Bodoni Moda',serif;font-weight:400;font-size:26px;margin:0 0 4px">${vEsc(x.nome)}</h3><div style="color:var(--gray);margin-bottom:14px">${vEsc(x.cat||'')}${x.ruolo?' · '+vEsc(x.ruolo):''}</div>
+  <div class="form-grid">
+    <div class="ig"><label>Contatto (telefono)</label><input value="${vEsc(x.contatto||'')}" onchange="scSet('${VID}','contatto',this.value)" style="${inp}"></div>
+    <div class="ig"><label>Email</label><input value="${vEsc(x.email||'')}" disabled style="${inp};opacity:.6"></div>
+    <div class="ig span2"><label>Link (Google Drive, Dropbox, sito…)</label><input value="${vEsc(x.link||'')}" placeholder="incolla qui il link" onchange="scSet('${VID}','link',this.value)" style="${inp}"></div>
+    <div class="ig span2"><label>Note</label><input value="${vEsc(x.note||'')}" onchange="scSet('${VID}','note',this.value)" style="${inp}"></div></div></div>
+  <div class="form-card" style="margin-bottom:16px"><h4 style="margin:0 0 6px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Le mie disponibilità</h4><p style="margin:0 0 12px;color:var(--gray);font-size:15px">Clicca un giorno per segnarlo: Libero → Non disponibile → In attesa di risposta → vuoto. Segna i giorni in cui sei occupato.</p>${scCalHtml(VID,x)}</div>
+  <div class="form-card"><h4 style="margin:0 0 12px;font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-style:normal;font-family:'Inter',sans-serif">Matrimoni a cui sei collegato</h4>${weds.length?`<div class="tw"><table><thead><tr><th>Matrimonio</th><th>Data</th><th>La tua disponibilità</th></tr></thead><tbody>${weds.map(([w,p])=>{const st=scStatus(x,p.data),o=SC_ST[st];return `<tr><td>${vEsc(wName(p,vEsc))}</td><td>${vEsc(p.data?dFmt(p.data):'')}</td><td><span style="padding:3px 10px;font-size:13px;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'da verificare'}</span></td></tr>`;}).join('')}</tbody></table></div>`:'<p style="color:var(--gray);margin:0">Nessun matrimonio collegato per ora.</p>'}</div>`;
+}
+// ── SCHEDE FORNITORI + calendario disponibilità ──
+const SC_ST={l:{t:'Libero',c:'#2e7d4f',bg:'#e3f1e8'},n:{t:'Non disponibile',c:'#b0302e',bg:'#f6e0df'},a:{t:'In attesa',c:'#a06a00',bg:'#fbefcf'}};
+const SC_MONTHS=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+let scDate='',scFcat='',scOpen=null,scCal=null;const scCmp=new Set();
+const scP=n=>String(n).padStart(2,'0');
+const scKey=(y,m,d)=>`${y}-${scP(m+1)}-${scP(d)}`;
+function scStatus(sc,date){return (sc&&sc.disp&&date&&sc.disp[date])||'';}
+function scChip(v){
+  if(!IS_ADMIN||!v.scheda||!schede[v.scheda]||!CW_DATA||!CW_DATA.data)return '';
+  const st=scStatus(schede[v.scheda],CW_DATA.data),o=SC_ST[st];
+  return ` <span title="Disponibilità il ${vEsc(CW_DATA.data)}" style="font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:2px 7px;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'da verificare'}</span>`;
+}
+window.scFillSel=function(id,cur){const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">— nessuna —</option>'+Object.entries(schede).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([i,x])=>`<option value="${i}"${i===cur?' selected':''}>${vEsc(x.cat||'')} — ${vEsc(x.nome)}</option>`).join('');};
+function renderSchede(){
+  if(IS_VENDOR){renderVendorHome();return;}
+  const list=document.getElementById('sc-list');if(!list)return;
+  const catHtml=document.getElementById('f-cat').innerHTML;
+  const sc=document.getElementById('sc-cat');if(sc&&!sc.options.length)sc.innerHTML=catHtml;
+  const entries=Object.entries(schede||{});
+  const cats=[...new Set(entries.map(e=>e[1].cat||'Altro'))].sort();
+  const fc=document.getElementById('sc-fcat');if(fc){fc.innerHTML='<option value="">Tutte</option>'+cats.map(c=>`<option${c===scFcat?' selected':''}>${vEsc(c)}</option>`).join('');}
+  const di=document.getElementById('sc-date');if(di&&di.value!==scDate)di.value=scDate||'';
+  document.getElementById('empty-schede').style.display=entries.length?'none':'block';
+  // incrocio
+  const cross=document.getElementById('sc-cross');
+  const vis=entries.filter(([i,x])=>!scFcat||(x.cat||'Altro')===scFcat).sort((a,b)=>(a[1].cat||'').localeCompare(b[1].cat||'')||(a[1].nome||'').localeCompare(b[1].nome||''));
+  let sum='';
+  if(scDate&&scCmp.size){
+    const sel=[...scCmp].filter(i=>schede[i]);const bad=sel.filter(i=>scStatus(schede[i],scDate)!=='l');
+    if(!bad.length)sum=`<div style="padding:12px 14px;background:#e3f1e8;color:#2e7d4f;margin-bottom:12px">✓ Tutti i fornitori selezionati sono liberi il ${vEsc(dFmt(scDate))}.</div>`;
+    else{
+      const alt=[...new Set(bad.map(i=>schede[i].cat||'Altro'))].map(c=>{const fr=entries.filter(([i,x])=>(x.cat||'Altro')===c&&scStatus(x,scDate)==='l'&&!scCmp.has(i)).map(e=>vEsc(e[1].nome));return `<div style="margin-top:4px"><b>${vEsc(c)}</b>: ${fr.length?'liberi → '+fr.join(', '):'nessuna alternativa libera in archivio'}</div>`;}).join('');
+      sum=`<div style="padding:12px 14px;background:#f6e0df;color:#7a1f1d;margin-bottom:12px">⚠ Conflitto il ${vEsc(dFmt(scDate))}:${bad.map(i=>`<div>• ${vEsc(schede[i].nome)} — ${(SC_ST[scStatus(schede[i],scDate)]||{t:'da verificare'}).t}</div>`).join('')}<div style="margin-top:8px;font-size:14px">Alternative:${alt}</div></div>`;
+    }
+  }
+  cross.innerHTML=!scDate?'<p style="color:var(--gray);margin:0">Scegli una data per vedere chi è libero.</p>':sum+(vis.length?`<div class="tw"><table><thead><tr><th style="width:36px"></th><th>Categoria</th><th>Fornitore</th><th>Disponibilità</th></tr></thead><tbody>${vis.map(([i,x])=>{const st=scStatus(x,scDate),o=SC_ST[st];return `<tr><td><input type="checkbox" ${scCmp.has(i)?'checked':''} onchange="scToggle('${i}',this.checked)" style="width:20px;height:20px"></td><td>${vEsc(x.cat||'')}${x.ruolo?` <span style="color:var(--gray);font-size:14px">· ${vEsc(x.ruolo)}</span>`:''}</td><td><b>${vEsc(x.nome)}</b></td><td><span style="padding:3px 10px;font-size:13px;letter-spacing:1px;text-transform:uppercase;background:${o?o.bg:'#eee'};color:${o?o.c:'#777'}">${o?o.t:'da verificare'}</span></td></tr>`;}).join('')}</tbody></table></div>`:'<p style="color:var(--gray)">Nessuna scheda.</p>');
+  // schede
+  const inp='font-family:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--gray-l);background:transparent;box-sizing:border-box;width:100%';
+  const sorted=entries.sort((a,b)=>(a[1].cat||'').localeCompare(b[1].cat||'')||(a[1].nome||'').localeCompare(b[1].nome||''));
+  list.innerHTML=sorted.map(([id,x])=>{
+    const open=scOpen===id;
+    return `<div class="form-card" style="margin-bottom:10px"><div style="display:flex;gap:12px;align-items:center;cursor:pointer;flex-wrap:wrap" onclick="scToggleOpen('${id}')"><span style="font-size:18px;width:18px">${open?'▾':'▸'}</span><div style="flex:1;min-width:200px"><div style="font-family:'Bodoni Moda',serif;font-size:20px">${vEsc(x.nome)}</div><div style="font-size:14px;color:var(--gray)">${vEsc(x.cat||'')}${x.ruolo?' · '+vEsc(x.ruolo):''}${x.contatto?' · '+vEsc(x.contatto):''}</div></div>${x.link?`<a href="${vEsc(x.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:14px">🔗 Portfolio</a>`:''}</div>
+    ${open?`<div style="margin-top:16px"><div class="form-grid" style="margin-bottom:14px">
+      <div class="ig"><label>Categoria</label><select onchange="scSet('${id}','cat',this.value)" style="${inp}">${catHtml.replace(`value="${vEsc(x.cat||'')}"`,`value="${vEsc(x.cat||'')}" selected`)}</select></div>
+      <div class="ig"><label>Ruolo / microcategoria</label><input value="${vEsc(x.ruolo||'')}" onchange="scSet('${id}','ruolo',this.value)" style="${inp}"></div>
+      <div class="ig"><label>Nome</label><input value="${vEsc(x.nome||'')}" onchange="scSet('${id}','nome',this.value)" style="${inp}"></div>
+      <div class="ig"><label>Contatto (telefono)</label><input value="${vEsc(x.contatto||'')}" onchange="scSet('${id}','contatto',this.value)" style="${inp}"></div>
+      <div class="ig"><label>Email</label><input type="email" value="${vEsc(x.email||'')}" onchange="scSet('${id}','email',this.value)" style="${inp}"></div>
+      <div class="ig span2"><label>Link (Google Drive, Dropbox, sito…)</label><input value="${vEsc(x.link||'')}" placeholder="incolla qui il link" onchange="scSet('${id}','link',this.value)" style="${inp}"></div>
+      <div class="ig span2"><label>Note</label><input value="${vEsc(x.note||'')}" onchange="scSet('${id}','note',this.value)" style="${inp}"></div></div>
+      <div style="margin:0 0 16px;padding:12px 14px;border:1px solid var(--gray-l);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="font-size:13px;letter-spacing:1.5px;text-transform:uppercase">Accesso al programma</b><span style="font-size:15px;color:${x.uid?'#2e7d4f':'var(--gray)'}">${x.uid?'✓ Accesso attivo':'Nessun accesso'}</span><button class="btn-sm" onclick="scInvite('${id}')">${x.uid?'Reinvia email per la password':'Invia accesso'}</button></div>
+      ${scCalHtml(id,x)}
+      <div style="margin-top:14px"><button class="btn-sm" onclick="scDel('${id}')">Elimina scheda</button></div></div>`:''}</div>`;}).join('');
+  if(LANG!=='it')applyI18nDom();
+}
+function scCalHtml(id,x){
+  if(!scCal){const b=scDate?new Date(scDate+'T00:00'):new Date();scCal={y:b.getFullYear(),m:b.getMonth()};}
+  const {y,m}=scCal,first=new Date(y,m,1),off=(first.getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
+  const yrs=[];for(let k=new Date().getFullYear()-1;k<=new Date().getFullYear()+4;k++)yrs.push(k);
+  let cells='';for(let i=0;i<off;i++)cells+='<div></div>';
+  for(let d=1;d<=dim;d++){const k=scKey(y,m,d),st=scStatus(x,k),o=SC_ST[st];cells+=`<button onclick="scCell('${id}','${k}')" style="text-align:left;padding:8px 10px;border:1px solid ${o?o.c:'#d8d4cd'};background:${o?o.bg:'#f3f1ee'};cursor:pointer;font-family:inherit;min-height:54px"><div style="font-weight:500;font-size:16px;color:#111">${d}</div><div style="font-size:11px;color:${o?o.c:'#8a8a8a'}">${o?o.t:'—'}</div></button>`;}
+  return `<div><div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:10px"><button class="btn-sm" onclick="scNav(-1)">‹</button><select onchange="scCal.m=parseInt(this.value);renderSchede()" style="font-family:inherit;font-size:15px;padding:6px">${SC_MONTHS.map((n,i)=>`<option value="${i}"${i===m?' selected':''}>${n}</option>`).join('')}</select><select onchange="scCal.y=parseInt(this.value);renderSchede()" style="font-family:inherit;font-size:15px;padding:6px">${yrs.map(k=>`<option${k===y?' selected':''}>${k}</option>`).join('')}</select><button class="btn-sm" onclick="scNav(1)">›</button><button class="btn-add" onclick="scMonth('${id}','l')">✓ Segna tutto il mese come libero</button><button class="btn-sm" onclick="scMonth('${id}','')">Svuota mese</button></div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px;letter-spacing:1.5px;color:var(--gray);text-align:center;margin-bottom:4px">${['LUN','MAR','MER','GIO','VEN','SAB','DOM'].map(g=>`<div>${g}</div>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells}</div>
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--gray)"><span><b style="color:#2e7d4f">■</b> Libero</span><span><b style="color:#b0302e">■</b> Non disponibile</span><span><b style="color:#a06a00">■</b> In attesa di risposta</span><span>Clicca un giorno per cambiare stato</span></div></div>`;
+}
+window.scNav=function(d){scCal.m+=d;if(scCal.m<0){scCal.m=11;scCal.y--;}if(scCal.m>11){scCal.m=0;scCal.y++;}renderSchede();};
+window.scToggleOpen=function(id){scOpen=scOpen===id?null:id;renderSchede();};
+window.scToggle=function(id,on){if(on)scCmp.add(id);else scCmp.delete(id);renderSchede();};
+window.scCell=async function(id,k){const cur=scStatus(schede[id],k),nx={'':'l','l':'n','n':'a','a':''}[cur];await set(ref(db,`schede/${id}/disp/${k}`),nx||null);};
+window.scMonth=async function(id,val){const {y,m}=scCal,dim=new Date(y,m+1,0).getDate(),u={};for(let d=1;d<=dim;d++)u[scKey(y,m,d)]=val||null;await update(ref(db,`schede/${id}/disp`),u);};
+window.scSet=async function(id,f,v){await set(ref(db,`schede/${id}/${f}`),String(v).trim());};
+window.scDel=async function(id){if(!confirm('Eliminare questa scheda? I fornitori collegati nei matrimoni restano, ma perdono il collegamento.'))return;if(scOpen===id)scOpen=null;scCmp.delete(id);await remove(ref(db,`schede/${id}`));};
+window.scAdd=async function(){
+  const nome=document.getElementById('sc-nome').value.trim();if(!nome){alert('Nome obbligatorio');return;}
+  const r=push(ref(db,'schede'));await set(r,{nome,cat:document.getElementById('sc-cat').value,ruolo:document.getElementById('sc-ruolo').value.trim(),contatto:'',email:'',link:'',note:''});
+  document.getElementById('sc-nome').value='';document.getElementById('sc-ruolo').value='';scOpen=r.key;
+};
+window.scImport=async function(){
+  const todo=Object.entries(vendors||{}).filter(([i,v])=>v.nome&&!(v.scheda&&schede[v.scheda]));
+  if(!todo.length){alert('Tutti i fornitori di questo matrimonio hanno già una scheda.');return;}
+  if(!confirm(`Creo ${todo.length} schede dai fornitori di questo matrimonio e le collego?`))return;
+  for(const [vid,v] of todo){
+    const ex=Object.entries(schede).find(([i,x])=>(x.nome||'').trim().toLowerCase()===v.nome.trim().toLowerCase()&&(x.cat||'')===(v.cat||''));
+    let key=ex&&ex[0];
+    if(!key){const r=push(ref(db,'schede'));await set(r,{nome:v.nome,cat:v.cat||'',ruolo:v.ruolo||'',contatto:v.contatto||'',email:'',link:'',note:''});key=r.key;}
+    await set(ref(db,`matrimoni/${CW_ID}/fornitori/${vid}/scheda`),key);
+    await set(ref(db,`schede/${key}/matrimoni/${CW_ID}`),true);
+  }
 };
 // ── Numeri di riferimento ──
 function rifResolve(r){
@@ -5760,7 +5958,7 @@ window.createWedding=async function(){
   if(pwd&&pwd.length<6){errEl.textContent='Password minimo 6 caratteri';return;}
   try{
     // App secondaria: l'account sposi si crea senza disconnettere l'admin
-    const auth2=getAuth(initializeApp(FC,'creator'));
+    const auth2=getAuth(getApps().some(a=>a.name==='creator')?getApp('creator'):initializeApp(FC,'creator'));
     const autoPwd=!pwd;
     const usePwd=pwd||Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');
     const uc=await createUserWithEmailAndPassword(auth2,email,usePwd);
@@ -6000,6 +6198,7 @@ window.showView=function(name){
   if(name==='moodboard')renderMoodboard();
   if(name==='checklist')renderChecklist();
   if(name==='agenda')renderAgenda();
+  if(name==='schede'){if(!scDate&&CW_DATA&&CW_DATA.data)scDate=CW_DATA.data;renderSchede();}
 };
 
 window.closeModal=function(id){document.getElementById(id).classList.remove('active');};
@@ -6073,7 +6272,7 @@ window.openVendorEdit=function(id){
   if(!v)return;
   document.getElementById('edit-vendor-id').value=id;
   document.getElementById('ev-cat').value=v.cat||'Altro';
-  document.getElementById('ev-nome').value=v.nome||'';document.getElementById('ev-ruolo').value=v.ruolo||'';document.getElementById('ev-contattato').checked=!!v.contattato;document.getElementById('ev-prenotato').checked=!!v.prenotato;document.getElementById('ev-visibile').checked=v.visibile!==false;
+  document.getElementById('ev-nome').value=v.nome||'';document.getElementById('ev-ruolo').value=v.ruolo||'';scFillSel('ev-scheda',v.scheda||'');document.getElementById('ev-contattato').checked=!!v.contattato;document.getElementById('ev-prenotato').checked=!!v.prenotato;document.getElementById('ev-visibile').checked=v.visibile!==false;
   document.getElementById('ev-cont').value=v.contatto||'';
   document.getElementById('ev-imp').value=v.importo||'';
   ppApply('ev',v);
@@ -6150,7 +6349,7 @@ window.saveVendorEdit=async function(){
   if(!nome){document.getElementById('edit-vendor-err').textContent='Il nome è obbligatorio';return;}
   const updates={
     cat:document.getElementById('ev-cat').value,
-    nome,ruolo:document.getElementById('ev-ruolo').value.trim(),contattato:document.getElementById('ev-contattato').checked,prenotato:document.getElementById('ev-prenotato').checked,visibile:document.getElementById('ev-visibile').checked,
+    nome,ruolo:document.getElementById('ev-ruolo').value.trim(),scheda:document.getElementById('ev-scheda').value,contattato:document.getElementById('ev-contattato').checked,prenotato:document.getElementById('ev-prenotato').checked,visibile:document.getElementById('ev-visibile').checked,
     contatto:document.getElementById('ev-cont').value.trim(),
     importo:parseFloat(document.getElementById('ev-imp').value)||0,
     ...ppFields('ev'),
@@ -6161,7 +6360,9 @@ window.saveVendorEdit=async function(){
     stato:document.getElementById('ev-stato').value,
     note:document.getElementById('ev-note').value.trim()
   };
+  const oldS=(vendors[id]||{}).scheda||'';
   await update(ref(db,`matrimoni/${CW_ID}/fornitori/${id}`),updates);
+  try{if(oldS&&oldS!==updates.scheda)await remove(ref(db,`schede/${oldS}/matrimoni/${CW_ID}`));if(updates.scheda)await set(ref(db,`schede/${updates.scheda}/matrimoni/${CW_ID}`),true);}catch(_){}
   closeModal('modal-vendor');
 };
 
@@ -6173,7 +6374,7 @@ function formatDate(d){
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
-window.renderAll=function(){renderPern();renderTrans();renderAgenda();renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
+window.renderAll=function(){renderSchede();renderPern();renderTrans();renderAgenda();renderRif();renderLogistica();renderMoodboard();renderGuests();renderBudget();renderVendors();renderChecklist();renderTimeline();renderTimelineB();renderSeating();renderDashboard();};
 </script>
 </body>
 </html>
