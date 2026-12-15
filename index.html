@@ -5147,6 +5147,13 @@ window.loadVendorHome=function(){
     vhWatch();renderVendorHome();
   },()=>{document.getElementById('vendor-home').innerHTML='<p>Non riesco a leggere la tua scheda. Contatta Gisa.</p>';});
 };
+
+function vhSocial(altri,hd){
+  const e=vEsc,h=v=>String(v||'').trim().replace(/^@/,'');
+  const rows=[{nome:'Gisa Haute Couture Weddings',cat:'Wedding planner',ig:'gisa_wedding_planner',sito:'gisaweddings.com',soc:[]}].concat(altri.filter(r=>r.ig||r.fb||r.sito||(r.soc&&r.soc.length)));
+  const safe=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
+  return `<div style="${hd};margin-top:18px">Social e tag per i post</div>`+rows.map(r=>`<div style="margin-bottom:8px"><b>${e(r.nome)}</b> <span style="color:var(--gray)">(${e(r.cat)})</span><div style="font-size:16px;display:flex;gap:6px 16px;flex-wrap:wrap">${r.ig?`<a href="https://instagram.com/${encodeURIComponent(h(r.ig))}" target="_blank" rel="noopener">📷 @${e(h(r.ig))}</a>`:''}${r.fb?`<a href="https://facebook.com/${encodeURIComponent(h(r.fb))}" target="_blank" rel="noopener">f @${e(h(r.fb))}</a>`:''}${(r.soc||[]).map(p=>`<a href="${e(safe(p.u))}" target="_blank" rel="noopener">${e(p.l||'Profilo')}</a>`).join('')}${r.sito?`<a href="${e(safe(r.sito))}" target="_blank" rel="noopener">🌐 Sito</a>`:''}</div></div>`).join('');
+}
 let vhTab='cal',vhSel='';
 window.vhGo=function(t){vhTab=t;try{closeMobileMenu();}catch(_){}renderVendorHome();};
 function renderVendorHome(){
@@ -5158,7 +5165,7 @@ function renderVendorHome(){
   if(!vhSel||!vhWeds[vhSel])vhSel=weds.length?weds[0][0]:'';
   const p=vhWeds[vhSel],f=vhSel?vhForn[vhSel]:null;
   const A=k=>f?(Array.isArray(f[k])?f[k]:Object.values(f[k]||{})):[];
-  const has={cal:true,prof:true,wed:!!p,luoghi:A('luoghi').length||A('tratte').length,tl:A('timeline').length,gen:A('cerimonia').length,contatti:A('numeri').length||A('altri').length,tec:A('tecnica').length};
+  const has={cal:true,prof:true,wed:!!p,luoghi:A('luoghi').length||A('tratte').length,tl:A('timeline').length,gen:A('cerimonia').length,contatti:!!f,tec:A('tecnica').length};
   if(!has[vhTab]&&!(vhTab==='cal'||vhTab==='prof'))vhTab='wed';
   document.querySelectorAll('#vendor-nav a').forEach(a=>{const k=a.dataset.vh;a.style.display=(has[k]||k==='wed')?'':'none';a.classList.toggle('active',k===vhTab);});
   document.querySelectorAll('.view-panel').forEach(pn=>pn.style.display='none');document.getElementById('view-vendor').style.display='block';
@@ -5182,7 +5189,7 @@ function renderVendorHome(){
   }else if(vhTab==='gen'){
     h=sel+H('Genitori e testimoni')+`<div class="form-card"><ul style="margin:0;padding-left:20px;font-size:17px;line-height:1.8">${A('cerimonia').map(r=>`<li><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.testo)}</li>`).join('')}</ul></div>`;
   }else if(vhTab==='contatti'){
-    h=sel+H('Contatti')+`<div class="form-card">${A('numeri').length?`<div style="${hd}">Numeri di riferimento</div>`+A('numeri').map(r=>`<div style="margin-bottom:6px"><b>${e(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${e(r.ruolo)})</span>`:''} · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a></div>`).join(''):''}${A('altri').length?`<div style="${hd};margin-top:18px">Altri fornitori coinvolti</div>`+A('altri').map(r=>`<div style="margin-bottom:6px"><b>${e(r.nome)}</b> <span style="color:var(--gray)">(${e(r.cat)})</span>${r.tel?` · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a>`:''}</div>`).join(''):''}</div>`;
+    h=sel+H('Contatti')+`<div class="form-card">${A('numeri').length?`<div style="${hd}">Numeri di riferimento</div>`+A('numeri').map(r=>`<div style="margin-bottom:6px"><b>${e(r.nome)}</b>${r.ruolo?` <span style="color:var(--gray)">(${e(r.ruolo)})</span>`:''} · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a></div>`).join(''):''}${A('altri').length?`<div style="${hd};margin-top:18px">Altri fornitori coinvolti</div>`+A('altri').map(r=>`<div style="margin-bottom:6px"><b>${e(r.nome)}</b> <span style="color:var(--gray)">(${e(r.cat)})</span>${r.tel?` · <a href="tel:${e(r.tel)}" style="color:inherit">${e(r.tel)}</a>`:''}</div>`).join(''):''}${vhSocial(A('altri'),hd)}</div>`;
   }else if(vhTab==='tec'){
     h=sel+H('Scheda tecnica')+`<div class="form-card">${A('tecnica').map(r=>`<div style="margin-bottom:6px;font-size:17px"><span style="color:var(--gray)">${e(r.nome)}:</span> ${e(r.valore)}</div>`).join('')}</div>`;
   }
@@ -5283,7 +5290,7 @@ let scTabCur='single';
 let schedeUnsub=null;
 function startSchede(){
   if(schedeUnsub){try{schedeUnsub();}catch(_){}}
-  schedeUnsub=onValue(ref(db,'schede'),(sn)=>{schede=sn.exists()?sn.val():{};renderSchede();if(CW_ID)renderVendors();},(e)=>{console.error('schede',e);});
+  schedeUnsub=onValue(ref(db,'schede'),(sn)=>{schede=sn.exists()?sn.val():{};renderSchede();if(CW_ID){renderVendors();vfAuto('s');}},(e)=>{console.error('schede',e);});
 }
 
 // aggiornamento automatico dei dati già pubblicati ai fornitori
@@ -5342,7 +5349,7 @@ function vfSnapshot(vid,v){
   if(vis.genitori)snap.cerimonia=ce.map(r=>({nome:r.nome,testo:r.testo}));
   if(vis.timeline)snap.timeline=Object.values(timeline||{}).filter(it=>tlCats(it).includes(v.cat)).sort((a,b)=>(a.ora||'').localeCompare(b.ora||'')).map(it=>({ora:it.ora||'',fine:it.fine||'',txt:it.txt||'',note:it.note||''}));
   if(vis.numeri)snap.numeri=Object.values(numeriRif||{}).map(rifResolve).filter(r=>r.tel).map(r=>({nome:r.nome,ruolo:r.ruolo,tel:r.tel}));
-  if(vis.altri)snap.altri=Object.entries(vendors||{}).filter(([i,x])=>i!==vid&&x.nome).map(([i,x])=>({nome:x.nome,cat:x.cat||'',tel:x.contatto||''}));
+  if(vis.altri)snap.altri=Object.entries(vendors||{}).filter(([i,x])=>i!==vid&&x.nome).map(([i,x])=>{const sc=(x.scheda&&schede[x.scheda])||{};const so=Array.isArray(sc.social)?sc.social:Object.values(sc.social||{});return{nome:x.nome,cat:x.cat||'',tel:x.contatto||'',ig:sc.instagram||'',fb:sc.facebook||'',sito:sc.link||'',soc:so.filter(p=>p&&p.u).map(p=>({l:p.l||'',u:p.u}))};});
   if(Array.isArray(v.campiTecnici)&&v.campiTecnici.length)snap.tecnica=v.campiTecnici.map(c=>({nome:c.nome||'',valore:c.valore||''}));
   return JSON.parse(JSON.stringify(snap));
 }
