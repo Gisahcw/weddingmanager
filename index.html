@@ -3162,7 +3162,7 @@ onAuthStateChanged(auth,async(user)=>{
     document.getElementById('main-nav').style.display=IS_VENDOR?'none':'';
     document.getElementById('vendor-nav').style.display=IS_VENDOR?'':'none';
     ['sb-overview'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display=IS_VENDOR?'none':'';});
-    if(IS_ADMIN){loadAdminWeddings();}
+    if(IS_ADMIN){loadAdminWeddings();startSchede();}
     else if(IS_VENDOR){loadVendorHome();}
     else{
       const wSnap=await get(ref(db,'matrimoni'));
@@ -3415,7 +3415,7 @@ function loadWedding(wid,w){
   CW_ID=wid;CW_DATA=w;
   if(LS)LS.forEach(u=>u&&u());
   [LS,BL,VL,CL,TL]=[],[],[],[],[];
-  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};schede={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
+  numeriRif={};logistica={};agenda={};hotels={};pickups={};hotelPickup={};telSposi={};guests={};budget={};vendors={};checklist={};timeline={};timelineB={};moodboard={};
   window._tipoEv=isEvT(w);applyTlCats();document.getElementById('dash-couple-name').textContent=`${wName(w,null)}`+dayLabel(wid,w);{const ts=document.getElementById('dash-tipo');if(ts)ts.value=w.tipo||'matrimonio';const cl=document.querySelector('[data-t="countdown_label"]');if(cl)cl.textContent=t('countdown_label');}
   document.getElementById('dash-wedding-date').textContent=formatDate(w.data);
   const rsvpUrl=`${location.origin}${location.pathname}?mode=rsvp&w=${wid}`;
@@ -3462,8 +3462,7 @@ function loadWedding(wid,w){
   const L12=onValue(ref(db,`matrimoni/${wid}/pickups`),(s)=>{pickups=s.exists()?s.val():{};renderTrans();});
   const L13=onValue(ref(db,`matrimoni/${wid}/hotelPickup`),(s)=>{hotelPickup=s.exists()?s.val():{};renderTrans();});
   const L14=onValue(ref(db,`matrimoni/${agRoot()}/telSposi`),(s)=>{telSposi=s.exists()?s.val():{};renderAgenda();});
-  const L15=IS_ADMIN?onValue(ref(db,'schede'),(s)=>{schede=s.exists()?s.val():{};renderSchede();renderVendors();},()=>{}):()=>{};
-  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14,L15];
+  LS=[L1,L2,L3,L4,L5,L6,L7,L8,L9,L10,L11,L12,L13,L14];
   showView('dashboard');
 }
 
@@ -5234,6 +5233,11 @@ function scCalHtml(id,x){
 }
 
 let scTabCur='single';
+let schedeUnsub=null;
+function startSchede(){
+  if(schedeUnsub){try{schedeUnsub();}catch(_){}}
+  schedeUnsub=onValue(ref(db,'schede'),(sn)=>{schede=sn.exists()?sn.val():{};renderSchede();if(CW_ID)renderVendors();},(e)=>{console.error('schede',e);});
+}
 window.scTabSet=function(t){scTabCur=t;renderSchede();};
 window.scPick=function(id){scOpen=id;renderSchede();};
 function scList(x,k){const v=x&&x[k];return Array.isArray(v)?v.slice():Object.values(v||{});}
