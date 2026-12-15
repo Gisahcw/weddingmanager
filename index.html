@@ -752,6 +752,7 @@ input,select,textarea{font-size:16px}
       <div class="fg"><label id="l-email">Email</label><input type="email" id="login-email" placeholder="la tua email"></div>
       <div class="fg"><label id="l-pwd">Password</label><input type="password" id="login-pwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
       <button class="btn-primary" onclick="doLogin()" id="l-btn">Accedi</button>
+      <p style="text-align:center;margin:14px 0 0"><a href="#" onclick="forgotPwd();return false" id="l-forgot" style="font-size:14px;color:var(--gray);text-decoration:underline">Password dimenticata o primo accesso?</a></p>
       <div class="err" id="login-err"></div>
     </div>
   </div>
@@ -889,6 +890,7 @@ input,select,textarea{font-size:16px}
       </select>
       <span class="admin-badge" id="role-badge" style="display:none">ADMIN</span>
       <span class="user-chip" id="user-chip"></span>
+      <button class="btn-logout" onclick="changePwd()" id="btn-pwd" title="Cambia password" style="margin-right:8px">Password</button>
       <button class="btn-logout" onclick="doLogout()" id="btn-logout">Esci</button>
     </div>
   </div>
@@ -1656,9 +1658,9 @@ input,select,textarea{font-size:16px}
       <div class="ig"><label id="m-l2" data-t="spouse2">Sposo/a 2</label><input id="m-n2" placeholder="Marco"></div>
     </div>
     <div class="ig" style="margin-bottom:16px"><label id="m-ldate" data-t="wedding_date">Data Matrimonio</label><input type="date" id="m-date"></div>
-    <div class="ig" style="margin-bottom:16px"><label id="m-lemail" data-t="email_spouses">Email Sposi</label><input type="email" id="m-email" placeholder="sposi@email.com"></div>
+    <div class="ig" style="margin-bottom:16px"><label id="m-lemail" data-t="email_spouses">Email Sposi</label><input type="email" id="m-email" placeholder="email reale degli sposi"><div style="font-size:13px;color:var(--gray);margin-top:4px" id="m-emailhint">Riceveranno un'email per scegliere la password.</div></div>
     <div class="ig" style="margin-bottom:16px"><label data-t="wedding_location">Location</label><input id="m-location" placeholder="es. Villa Borghese, Roma"></div>
-    <div class="ig" style="margin-bottom:28px"><label id="m-lpwd" data-t="pwd_spouses">Password Sposi</label><input type="password" id="m-pwd" placeholder="minimo 6 caratteri"></div>
+    <div class="ig" style="margin-bottom:28px"><label id="m-lpwd" data-t="pwd_spouses">Password Sposi</label><input type="password" id="m-pwd" placeholder="facoltativa — vuota = invio link via email"></div>
     <button class="btn-primary" onclick="createWedding()" id="m-btn" data-t="create_wedding">Crea Matrimonio</button>
     <div class="err" id="modal-err"></div>
   </div>
@@ -1666,7 +1668,7 @@ input,select,textarea{font-size:16px}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged,createUserWithEmailAndPassword,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {getDatabase,ref,set,push,remove,onValue,get,update} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const FC={
@@ -1828,6 +1830,9 @@ function t(key){
 
 // ── TRADUZIONE AUTOMATICA IT → EN (testi non coperti da data-t e testi dinamici) ──
 const EN_MAP={
+"Password":"Password",
+"Password dimenticata o primo accesso?":"Forgot password or first login?",
+"Riceveranno un'email per scegliere la password.":"They will receive an email to choose their password.",
 "Link della call (Zoom, Meet…)":"Call link (Zoom, Meet…)",
 "Telefoni per i messaggi WhatsApp":"Phone numbers for WhatsApp messages",
 "💬 WhatsApp":"💬 WhatsApp",
@@ -2048,6 +2053,9 @@ const EN_FRAG=[
 ];
 const EN_MON={gen:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',mag:'May',giu:'Jun',lug:'Jul',ago:'Aug',set:'Sep',ott:'Oct',nov:'Nov',dic:'Dec'};
 const FR_MAP={
+"Password":"Mot de passe",
+"Password dimenticata o primo accesso?":"Mot de passe oublié ou première connexion ?",
+"Riceveranno un'email per scegliere la password.":"Ils recevront un e-mail pour choisir leur mot de passe.",
 "Link della call (Zoom, Meet…)":"Lien de l'appel (Zoom, Meet…)",
 "Telefoni per i messaggi WhatsApp":"Téléphones pour les messages WhatsApp",
 "💬 WhatsApp":"💬 WhatsApp",
@@ -3032,6 +3040,18 @@ window.doLogin=async function(){
   document.getElementById('login-err').textContent='';
   try{await signInWithEmailAndPassword(auth,email,pwd);}
   catch(e){document.getElementById('login-err').textContent=pick(LANG,'Email o password errati.','Invalid email or password.');}
+};
+window.forgotPwd=async function(){
+  const email=document.getElementById('login-email').value.trim(),er=document.getElementById('login-err');
+  if(!email){er.style.color='';er.textContent='Scrivi qui sopra la tua email, poi premi di nuovo.';return;}
+  try{await sendPasswordResetEmail(auth,email);}catch(e){if(e.code==='auth/invalid-email'){er.textContent='Email non valida.';return;}}
+  er.style.color='var(--green)';er.textContent='Se questa email è registrata, riceverai un messaggio con il link per scegliere la password. Controlla anche lo spam.';
+};
+window.changePwd=async function(){
+  const em=CU&&CU.email;if(!em){return;}
+  if(!confirm(`Ti invio un'email a ${em} con il link per scegliere una nuova password. Procedo?`))return;
+  try{await sendPasswordResetEmail(auth,em);alert('Email inviata. Controlla la posta (anche lo spam).');}
+  catch(e){alert('Non sono riuscito a inviare l\'email: '+e.message);}
 };
 window.doLogout=async function(){pickRole(null);await signOut(auth);};
 
@@ -5735,21 +5755,27 @@ window.createWedding=async function(){
   const loc=document.getElementById('m-location').value.trim();
   const errEl=document.getElementById('modal-err');
   const tipo=document.getElementById('m-tipo').value;const isEv=tipo!=='matrimonio';
-  if(!n1||(!isEv&&!n2)||!date||!email||!pwd){errEl.textContent='Compila tutti i campi obbligatori';return;}
-  if(pwd.length<6){errEl.textContent='Password minimo 6 caratteri';return;}
+  if(!n1||(!isEv&&!n2)||!date||!email){errEl.textContent='Compila tutti i campi obbligatori';return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){errEl.textContent='Inserisci una email valida';return;}
+  if(pwd&&pwd.length<6){errEl.textContent='Password minimo 6 caratteri';return;}
   try{
     // App secondaria: l'account sposi si crea senza disconnettere l'admin
     const auth2=getAuth(initializeApp(FC,'creator'));
-    const uc=await createUserWithEmailAndPassword(auth2,email,pwd);
+    const autoPwd=!pwd;
+    const usePwd=pwd||Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');
+    const uc=await createUserWithEmailAndPassword(auth2,email,usePwd);
+    let mailOk=false;
+    if(autoPwd){try{await sendPasswordResetEmail(auth2,email);mailOk=true;}catch(_){}}
     try{await signOut(auth2);}catch(_){}
     const wRef=push(ref(db,'matrimoni'));
     await set(wRef,{nome1:n1,nome2:n2,data:date,tipo,uid:uc.user.uid,email,location:loc,archived:false,pubblico:{nome1:n1,nome2:n2,data:date,tipo}});
     closeModal('modal-wedding');
     ['m-n1','m-n2','m-date','m-email','m-pwd','m-location'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
     errEl.textContent='';
-    const cred=`Email: ${email}\nPassword: ${pwd}`;
-    try{await navigator.clipboard.writeText(cred);}catch(_){}
-    alert(isEv?`Evento creato!\n\nCredenziali cliente (copiate negli appunti):\n${cred}`:`Matrimonio creato!\n\nCredenziali sposi (copiate negli appunti):\n${cred}`);
+    const what=isEv?'Evento creato!':'Matrimonio creato!';
+    if(autoPwd&&mailOk){alert(`${what}\n\nHo inviato un'email a ${email} con il link per scegliere la password (controllino anche lo spam). Se non arriva, possono usare "Password dimenticata" nella schermata di accesso.`);}
+    else{const cred=`Email: ${email}\nPassword: ${usePwd}`;try{await navigator.clipboard.writeText(cred);}catch(_){}
+      alert(`${what}\n\n${autoPwd?'Non sono riuscito a inviare l\'email. Password temporanea':'Credenziali'} (copiate negli appunti):\n${cred}`);}
   }catch(e){
     errEl.textContent=e.code==='auth/email-already-in-use'?'Email già in uso':'Errore: '+e.message;
   }
